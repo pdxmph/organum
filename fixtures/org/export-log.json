@@ -1,0 +1,79 @@
+{
+  "nodes": [
+    {
+      "id": "n-permit",
+      "parent_id": null,
+      "rank": "a",
+      "title": "Renew the parking permit",
+      "body": "Bring the old permit.",
+      "todo": "TODO",
+      "priority": null,
+      "tags": [],
+      "scheduled": null,
+      "deadline": "2026-11-23 Mon",
+      "closed": null,
+      "collapsed": false,
+      "properties": {
+        "area": "car"
+      },
+      "log": [
+        {
+          "id": "01A",
+          "at": "[2026-11-21 Sat 09:10]",
+          "text": "Called the permit office, closed Fridays.",
+          "deleted": false,
+          "ts": 1,
+          "op_id": "o"
+        },
+        {
+          "id": "01B",
+          "at": "[2026-11-23 Mon 14:02]",
+          "text": "Form needs the old plate number;\nasked Cody.",
+          "deleted": false,
+          "ts": 1,
+          "op_id": "o"
+        },
+        {
+          "id": "01C",
+          "at": "[2026-11-22 Sun 08:00]",
+          "text": "",
+          "deleted": true,
+          "ts": 1,
+          "op_id": "o"
+        }
+      ],
+      "created_at": 1,
+      "updated_at": 1,
+      "deleted_at": null
+    },
+    {
+      "id": "n-quiet",
+      "parent_id": null,
+      "rank": "b",
+      "title": "Only notes",
+      "body": "",
+      "todo": null,
+      "priority": null,
+      "tags": [],
+      "scheduled": null,
+      "deadline": null,
+      "closed": null,
+      "collapsed": false,
+      "properties": {},
+      "log": [
+        {
+          "id": "01D",
+          "at": "[2026-11-24 Tue 10:00]",
+          "text": "One note.",
+          "deleted": false,
+          "ts": 1,
+          "op_id": "o"
+        }
+      ],
+      "created_at": 1,
+      "updated_at": 1,
+      "deleted_at": null
+    }
+  ],
+  "expect": "* TODO Renew the parking permit\nDEADLINE: <2026-11-23 Mon>\n:PROPERTIES:\n:ID: n-permit\n:area: car\n:END:\n:LOGBOOK:\n- Note taken on [2026-11-23 Mon 14:02] \\\\\n  Form needs the old plate number;\n  asked Cody.\n- Note taken on [2026-11-21 Sat 09:10] \\\\\n  Called the permit office, closed Fridays.\n:END:\nBring the old permit.\n\n* Only notes\n:PROPERTIES:\n:ID: n-quiet\n:END:\n:LOGBOOK:\n- Note taken on [2026-11-24 Tue 10:00] \\\\\n  One note.\n:END:\n"
+}

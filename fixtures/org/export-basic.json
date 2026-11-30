@@ -1,0 +1,64 @@
+{
+  "nodes": [
+    {
+      "id": "n-plain",
+      "parent_id": null,
+      "rank": "a",
+      "title": "Plain",
+      "body": "First paragraph of the body.\n\nSecond paragraph, after a blank line.",
+      "todo": null,
+      "priority": null,
+      "tags": [],
+      "scheduled": null,
+      "deadline": null,
+      "closed": null,
+      "collapsed": false,
+      "properties": {},
+      "created_at": 1,
+      "updated_at": 1,
+      "deleted_at": null
+    },
+    {
+      "id": "n-plumber",
+      "parent_id": "n-plain",
+      "rank": "a",
+      "title": "Call the plumber",
+      "body": "",
+      "todo": "TODO",
+      "priority": "B",
+      "tags": [
+        "home",
+        "urgent"
+      ],
+      "scheduled": "2026-11-27 Thu",
+      "deadline": null,
+      "closed": null,
+      "collapsed": false,
+      "properties": {
+        "foo": "bar"
+      },
+      "created_at": 1,
+      "updated_at": 1,
+      "deleted_at": null
+    },
+    {
+      "id": "n-gone",
+      "parent_id": null,
+      "rank": "b",
+      "title": "Gone",
+      "body": "Should not be exported.",
+      "todo": null,
+      "priority": null,
+      "tags": [],
+      "scheduled": null,
+      "deadline": null,
+      "closed": null,
+      "collapsed": false,
+      "properties": {},
+      "created_at": 1,
+      "updated_at": 2,
+      "deleted_at": 2
+    }
+  ],
+  "expect": "* Plain\n:PROPERTIES:\n:ID: n-plain\n:END:\nFirst paragraph of the body.\n\nSecond paragraph, after a blank line.\n\n** TODO [#B] Call the plumber :home:urgent:\nSCHEDULED: <2026-11-27 Thu>\n:PROPERTIES:\n:ID: n-plumber\n:foo: bar\n:END:\n"
+}

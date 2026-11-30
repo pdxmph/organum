@@ -1,0 +1,171 @@
+{
+  "expect": {
+    "agendaView": [
+      {
+        "date": "2026-11-21",
+        "key": "today",
+        "rows": [],
+        "title": "Today"
+      },
+      {
+        "date": "2026-11-27",
+        "key": "2026-11-27",
+        "rows": [
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "edge:scheduled",
+            "kind": "scheduled",
+            "node": "edge",
+            "note": "SCHEDULED",
+            "overdue": false
+          }
+        ],
+        "title": "Friday"
+      }
+    ],
+    "openGroups": [
+      {
+        "head": "far",
+        "items": [
+          "far"
+        ]
+      },
+      {
+        "head": "edge",
+        "items": [
+          "edge"
+        ]
+      }
+    ],
+    "openView": [
+      {
+        "date": null,
+        "head": "far",
+        "key": "far",
+        "rows": [],
+        "title": "untitled"
+      },
+      {
+        "date": null,
+        "head": "edge",
+        "key": "edge",
+        "rows": [],
+        "title": "untitled"
+      }
+    ],
+    "sections": [
+      {
+        "date": null,
+        "items": [],
+        "key": "overdue",
+        "title": "Overdue"
+      },
+      {
+        "date": "2026-11-21",
+        "items": [],
+        "key": "today",
+        "title": "Today"
+      },
+      {
+        "date": "2026-11-22",
+        "items": [],
+        "key": "2026-11-22",
+        "title": "Tomorrow"
+      },
+      {
+        "date": "2026-11-23",
+        "items": [],
+        "key": "2026-11-23",
+        "title": "Monday"
+      },
+      {
+        "date": "2026-11-24",
+        "items": [],
+        "key": "2026-11-24",
+        "title": "Tuesday"
+      },
+      {
+        "date": "2026-11-25",
+        "items": [],
+        "key": "2026-11-25",
+        "title": "Wednesday"
+      },
+      {
+        "date": "2026-11-26",
+        "items": [],
+        "key": "2026-11-26",
+        "title": "Thursday"
+      },
+      {
+        "date": "2026-11-27",
+        "items": [
+          {
+            "date": "2026-11-27",
+            "kind": "scheduled",
+            "node": "edge",
+            "overdueDays": 0,
+            "time": null
+          }
+        ],
+        "key": "2026-11-27",
+        "title": "Friday"
+      }
+    ]
+  },
+  "ops": [
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "far",
+      "op_id": "01AG000001",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "far",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": "2026-11-28 Sat",
+        "tags": [],
+        "title": "",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "edge",
+      "op_id": "01AG000002",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "edge",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": "2026-11-27 Fri",
+        "tags": [],
+        "title": "",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    }
+  ],
+  "today": "2026-11-21"
+}

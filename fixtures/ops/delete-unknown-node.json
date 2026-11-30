@@ -1,0 +1,20 @@
+{
+  "expect": {
+    "children": {
+      "root": []
+    },
+    "nodes": {},
+    "visible": {
+      "root": []
+    }
+  },
+  "ops": [
+    {
+      "device_id": "d1",
+      "kind": "delete",
+      "node_id": "ghost",
+      "op_id": "01OP000001",
+      "ts": 1
+    }
+  ]
+}

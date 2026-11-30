@@ -1,0 +1,176 @@
+{
+  "expect": {
+    "children": {
+      "P": [],
+      "c": [],
+      "p1": [],
+      "root": [
+        "c"
+      ]
+    },
+    "nodes": {
+      "P": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": 11,
+        "id": "P",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      },
+      "c": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "c",
+        "log": [],
+        "parent_id": "P",
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      },
+      "p1": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": 11,
+        "id": "p1",
+        "log": [],
+        "parent_id": "P",
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    "visible": {
+      "P": [],
+      "c": [],
+      "p1": [],
+      "root": [
+        {
+          "depth": 0,
+          "id": "c"
+        }
+      ]
+    }
+  },
+  "ops": [
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "P",
+      "op_id": "01OP000001",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "P",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "p1",
+      "op_id": "01OP000002",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "p1",
+        "log": [],
+        "parent_id": "P",
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "delete",
+      "node_id": "P",
+      "op_id": "01OP000005",
+      "ts": 11
+    },
+    {
+      "device_id": "d1",
+      "kind": "delete",
+      "node_id": "p1",
+      "op_id": "01OP000004",
+      "ts": 11
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "c",
+      "op_id": "01OP000003",
+      "ts": 10,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "c",
+        "log": [],
+        "parent_id": "P",
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    }
+  ]
+}

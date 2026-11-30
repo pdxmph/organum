@@ -1,0 +1,145 @@
+{
+  "expect": {
+    "agendaView": [
+      {
+        "date": "2026-11-21",
+        "key": "today",
+        "rows": [],
+        "title": "Today"
+      }
+    ],
+    "openGroups": [],
+    "openView": [],
+    "sections": [
+      {
+        "date": null,
+        "items": [],
+        "key": "overdue",
+        "title": "Overdue"
+      },
+      {
+        "date": "2026-11-21",
+        "items": [],
+        "key": "today",
+        "title": "Today"
+      },
+      {
+        "date": "2026-11-22",
+        "items": [],
+        "key": "2026-11-22",
+        "title": "Tomorrow"
+      },
+      {
+        "date": "2026-11-23",
+        "items": [],
+        "key": "2026-11-23",
+        "title": "Monday"
+      },
+      {
+        "date": "2026-11-24",
+        "items": [],
+        "key": "2026-11-24",
+        "title": "Tuesday"
+      },
+      {
+        "date": "2026-11-25",
+        "items": [],
+        "key": "2026-11-25",
+        "title": "Wednesday"
+      },
+      {
+        "date": "2026-11-26",
+        "items": [],
+        "key": "2026-11-26",
+        "title": "Thursday"
+      },
+      {
+        "date": "2026-11-27",
+        "items": [],
+        "key": "2026-11-27",
+        "title": "Friday"
+      }
+    ]
+  },
+  "ops": [
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "done",
+      "op_id": "01AG000001",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "done",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": "2026-11-21 Sat",
+        "tags": [],
+        "title": "",
+        "todo": "DONE",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "cancelled",
+      "op_id": "01AG000002",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": "2026-11-20 Fri",
+        "deleted_at": null,
+        "id": "cancelled",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": "CANCELLED",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "prose",
+      "op_id": "01AG000003",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "prose",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "c",
+        "scheduled": "2026-11-21 Sat",
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    }
+  ],
+  "today": "2026-11-21"
+}

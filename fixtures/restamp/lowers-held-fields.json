@@ -1,0 +1,87 @@
+{
+  "after": [
+    {
+      "device_id": "d1",
+      "field": "title",
+      "kind": "set",
+      "node_id": "a",
+      "op_id": "01OP000003",
+      "ts": 150,
+      "value": "remote"
+    }
+  ],
+  "expect": {
+    "changed": [
+      true
+    ],
+    "nodes": {
+      "a": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "a",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "",
+        "scheduled": null,
+        "tags": [],
+        "title": "remote",
+        "todo": null,
+        "updated_at": 0
+      }
+    }
+  },
+  "ops": [
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "a",
+      "op_id": "01OP000001",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "a",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "",
+        "scheduled": null,
+        "tags": [],
+        "title": "x",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "field": "title",
+      "kind": "set",
+      "node_id": "a",
+      "op_id": "01OP000002",
+      "ts": 200,
+      "value": "far"
+    }
+  ],
+  "restamps": [
+    {
+      "device_id": "d1",
+      "field": "title",
+      "kind": "set",
+      "node_id": "a",
+      "op_id": "01OP000002",
+      "ts": 100,
+      "value": "far"
+    }
+  ]
+}

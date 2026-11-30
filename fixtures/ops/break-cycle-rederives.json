@@ -1,0 +1,200 @@
+{
+  "expect": {
+    "children": {
+      "P": [
+        "Q",
+        "X"
+      ],
+      "Q": [],
+      "X": [],
+      "root": [
+        "P"
+      ]
+    },
+    "nodes": {
+      "P": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "P",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      },
+      "Q": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "Q",
+        "log": [],
+        "parent_id": "P",
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      },
+      "X": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "X",
+        "log": [],
+        "parent_id": "P",
+        "priority": null,
+        "properties": {},
+        "rank": "c",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    "visible": {
+      "P": [
+        {
+          "depth": 0,
+          "id": "Q"
+        },
+        {
+          "depth": 0,
+          "id": "X"
+        }
+      ],
+      "Q": [],
+      "X": [],
+      "root": [
+        {
+          "depth": 0,
+          "id": "P"
+        },
+        {
+          "depth": 1,
+          "id": "Q"
+        },
+        {
+          "depth": 1,
+          "id": "X"
+        }
+      ]
+    }
+  },
+  "ops": [
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "P",
+      "op_id": "01OP000001",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "P",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "Q",
+      "op_id": "01OP000002",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "Q",
+        "log": [],
+        "parent_id": "P",
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "X",
+      "op_id": "01OP000003",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "X",
+        "log": [],
+        "parent_id": "P",
+        "priority": null,
+        "properties": {},
+        "rank": "c",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "field": "parent_id",
+      "kind": "set",
+      "node_id": "P",
+      "op_id": "01OP000004",
+      "ts": 5,
+      "value": "Q"
+    },
+    {
+      "device_id": "d1",
+      "field": "parent_id",
+      "kind": "set",
+      "node_id": "P",
+      "op_id": "01OP000005",
+      "ts": 6,
+      "value": null
+    }
+  ]
+}

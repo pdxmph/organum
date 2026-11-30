@@ -1,0 +1,185 @@
+{
+  "cycle": [
+    {
+      "id": "b",
+      "todo": "DONE"
+    }
+  ],
+  "expect": {
+    "agendaView": [
+      {
+        "date": "2026-11-21",
+        "key": "today",
+        "rows": [
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "b:scheduled",
+            "kind": "scheduled",
+            "node": "b",
+            "note": "SCHEDULED",
+            "overdue": false
+          }
+        ],
+        "title": "Today"
+      }
+    ],
+    "openGroups": [
+      {
+        "head": "a",
+        "items": [
+          "a"
+        ]
+      },
+      {
+        "head": "b",
+        "items": [
+          "b"
+        ]
+      }
+    ],
+    "openView": [
+      {
+        "date": null,
+        "head": "a",
+        "key": "a",
+        "rows": [],
+        "title": "A"
+      },
+      {
+        "date": null,
+        "head": "b",
+        "key": "b",
+        "rows": [],
+        "title": "B"
+      }
+    ],
+    "sections": [
+      {
+        "date": null,
+        "items": [],
+        "key": "overdue",
+        "title": "Overdue"
+      },
+      {
+        "date": "2026-11-21",
+        "items": [],
+        "key": "today",
+        "title": "Today"
+      },
+      {
+        "date": "2026-11-22",
+        "items": [],
+        "key": "2026-11-22",
+        "title": "Tomorrow"
+      },
+      {
+        "date": "2026-11-23",
+        "items": [],
+        "key": "2026-11-23",
+        "title": "Monday"
+      },
+      {
+        "date": "2026-11-24",
+        "items": [],
+        "key": "2026-11-24",
+        "title": "Tuesday"
+      },
+      {
+        "date": "2026-11-25",
+        "items": [],
+        "key": "2026-11-25",
+        "title": "Wednesday"
+      },
+      {
+        "date": "2026-11-26",
+        "items": [],
+        "key": "2026-11-26",
+        "title": "Thursday"
+      },
+      {
+        "date": "2026-11-27",
+        "items": [],
+        "key": "2026-11-27",
+        "title": "Friday"
+      }
+    ]
+  },
+  "ops": [
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "a",
+      "op_id": "01AG000001",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "a",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "A",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "b",
+      "op_id": "01AG000002",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "b",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": "2026-11-21 Sat",
+        "tags": [],
+        "title": "B",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    }
+  ],
+  "seenBefore": {
+    "agenda": [
+      [
+        "b:scheduled",
+        {
+          "itemNodeId": "b",
+          "kind": "scheduled",
+          "sectionKey": "today"
+        }
+      ]
+    ],
+    "open": [
+      [
+        "a",
+        "a"
+      ],
+      [
+        "b",
+        "b"
+      ]
+    ]
+  },
+  "today": "2026-11-21"
+}

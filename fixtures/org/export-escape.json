@@ -1,0 +1,43 @@
+{
+  "nodes": [
+    {
+      "id": "n-esc",
+      "parent_id": null,
+      "rank": "a",
+      "title": "Bullets",
+      "body": "Intro\n* item\n,* already\n**\n * indented\n*bold* text\n\n",
+      "todo": null,
+      "priority": null,
+      "tags": [],
+      "scheduled": null,
+      "deadline": null,
+      "closed": null,
+      "collapsed": false,
+      "properties": {},
+      "log": [],
+      "created_at": 1,
+      "updated_at": 1,
+      "deleted_at": null
+    },
+    {
+      "id": "n-after",
+      "parent_id": null,
+      "rank": "b",
+      "title": "After",
+      "body": "",
+      "todo": null,
+      "priority": null,
+      "tags": [],
+      "scheduled": null,
+      "deadline": null,
+      "closed": null,
+      "collapsed": false,
+      "properties": {},
+      "log": [],
+      "created_at": 1,
+      "updated_at": 1,
+      "deleted_at": null
+    }
+  ],
+  "expect": "* Bullets\n:PROPERTIES:\n:ID: n-esc\n:END:\nIntro\n,* item\n,,* already\n,**\n * indented\n*bold* text\n\n* After\n:PROPERTIES:\n:ID: n-after\n:END:\n"
+}

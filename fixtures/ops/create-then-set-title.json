@@ -1,0 +1,77 @@
+{
+  "expect": {
+    "children": {
+      "n": [],
+      "root": [
+        "n"
+      ]
+    },
+    "nodes": {
+      "n": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "n",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "Hello",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    "visible": {
+      "n": [],
+      "root": [
+        {
+          "depth": 0,
+          "id": "n"
+        }
+      ]
+    }
+  },
+  "ops": [
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "n",
+      "op_id": "01OP000001",
+      "ts": 10,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "n",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "field": "title",
+      "kind": "set",
+      "node_id": "n",
+      "op_id": "01OP000002",
+      "ts": 11,
+      "value": "Hello"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "command": {
+    "id": "x",
+    "type": "deleteNode"
+  },
+  "ctx": {
+    "deviceId": "dev",
+    "idPrefix": "id",
+    "ts": 1000
+  },
+  "expect": {
+    "after": {
+      "children": {
+        "root": [],
+        "x": []
+      },
+      "nodes": {
+        "x": {
+          "body": "",
+          "closed": null,
+          "collapsed": false,
+          "created_at": 0,
+          "deadline": null,
+          "deleted_at": 1000,
+          "id": "x",
+          "log": [],
+          "parent_id": null,
+          "priority": null,
+          "properties": {},
+          "rank": "a",
+          "scheduled": null,
+          "tags": [],
+          "title": "only",
+          "todo": null,
+          "updated_at": 0
+        }
+      }
+    },
+    "focus": null,
+    "inverse": [
+      {
+        "device_id": "dev",
+        "kind": "undelete",
+        "node_id": "x",
+        "op_id": "id0003",
+        "ts": 1000
+      }
+    ],
+    "ops": [
+      {
+        "device_id": "dev",
+        "kind": "delete",
+        "node_id": "x",
+        "op_id": "id0001",
+        "ts": 1000
+      }
+    ],
+    "undone": {
+      "children": {
+        "root": [
+          "x"
+        ],
+        "x": []
+      },
+      "nodes": {
+        "x": {
+          "body": "",
+          "closed": null,
+          "collapsed": false,
+          "created_at": 0,
+          "deadline": null,
+          "deleted_at": null,
+          "id": "x",
+          "log": [],
+          "parent_id": null,
+          "priority": null,
+          "properties": {},
+          "rank": "a",
+          "scheduled": null,
+          "tags": [],
+          "title": "only",
+          "todo": null,
+          "updated_at": 0
+        }
+      }
+    }
+  },
+  "seed": [
+    {
+      "device_id": "seed",
+      "kind": "create",
+      "node_id": "x",
+      "op_id": "seed0",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "x",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "only",
+        "todo": null,
+        "updated_at": 0
+      }
+    }
+  ],
+  "zoom": null
+}

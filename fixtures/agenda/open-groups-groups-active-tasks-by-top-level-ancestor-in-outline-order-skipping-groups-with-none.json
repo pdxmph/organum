@@ -1,0 +1,339 @@
+{
+  "expect": {
+    "agendaView": [
+      {
+        "date": "2026-11-21",
+        "key": "today",
+        "rows": [],
+        "title": "Today"
+      }
+    ],
+    "openGroups": [
+      {
+        "head": "proj",
+        "items": [
+          "t1",
+          "t2",
+          "later"
+        ]
+      }
+    ],
+    "openView": [
+      {
+        "date": null,
+        "key": "proj",
+        "rows": [
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "t1",
+            "node": "t1",
+            "note": null
+          },
+          {
+            "crumb": "untitled",
+            "depth": 1,
+            "key": "t2",
+            "node": "t2",
+            "note": null
+          },
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "later",
+            "node": "later",
+            "note": null
+          }
+        ],
+        "title": "Project"
+      }
+    ],
+    "sections": [
+      {
+        "date": null,
+        "items": [],
+        "key": "overdue",
+        "title": "Overdue"
+      },
+      {
+        "date": "2026-11-21",
+        "items": [],
+        "key": "today",
+        "title": "Today"
+      },
+      {
+        "date": "2026-11-22",
+        "items": [],
+        "key": "2026-11-22",
+        "title": "Tomorrow"
+      },
+      {
+        "date": "2026-11-23",
+        "items": [],
+        "key": "2026-11-23",
+        "title": "Monday"
+      },
+      {
+        "date": "2026-11-24",
+        "items": [],
+        "key": "2026-11-24",
+        "title": "Tuesday"
+      },
+      {
+        "date": "2026-11-25",
+        "items": [],
+        "key": "2026-11-25",
+        "title": "Wednesday"
+      },
+      {
+        "date": "2026-11-26",
+        "items": [],
+        "key": "2026-11-26",
+        "title": "Thursday"
+      },
+      {
+        "date": "2026-11-27",
+        "items": [],
+        "key": "2026-11-27",
+        "title": "Friday"
+      }
+    ]
+  },
+  "ops": [
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "empty",
+      "op_id": "01AG000001",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "empty",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "Empty",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "proj",
+      "op_id": "01AG000002",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "proj",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": null,
+        "tags": [],
+        "title": "Project",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "quiet",
+      "op_id": "01AG000003",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "quiet",
+        "log": [],
+        "parent_id": "empty",
+        "priority": null,
+        "properties": {},
+        "rank": "c",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "sub",
+      "op_id": "01AG000004",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": true,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "sub",
+        "log": [],
+        "parent_id": "proj",
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "t2",
+      "op_id": "01AG000005",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "t2",
+        "log": [],
+        "parent_id": "sub",
+        "priority": null,
+        "properties": {},
+        "rank": "e",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": "WAITING",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "t1",
+      "op_id": "01AG000006",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "t1",
+        "log": [],
+        "parent_id": "proj",
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "later",
+      "op_id": "01AG000007",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "later",
+        "log": [],
+        "parent_id": "proj",
+        "priority": null,
+        "properties": {},
+        "rank": "c",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": "NEXT",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "gone",
+      "op_id": "01AG000008",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "gone",
+        "log": [],
+        "parent_id": "proj",
+        "priority": null,
+        "properties": {},
+        "rank": "d",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": "CANCELLED",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "finished",
+      "op_id": "01AG000009",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "finished",
+        "log": [],
+        "parent_id": "proj",
+        "priority": null,
+        "properties": {},
+        "rank": "e",
+        "scheduled": null,
+        "tags": [],
+        "title": "",
+        "todo": "DONE",
+        "updated_at": 0
+      }
+    }
+  ],
+  "today": "2026-11-21"
+}

@@ -1,0 +1,270 @@
+{
+  "command": {
+    "id": "x",
+    "offset": 3,
+    "type": "splitTitle"
+  },
+  "ctx": {
+    "deviceId": "dev",
+    "idPrefix": "id",
+    "ts": 1000
+  },
+  "expect": {
+    "after": {
+      "children": {
+        "id0003": [],
+        "root": [
+          "x",
+          "id0003",
+          "y"
+        ],
+        "x": [],
+        "y": []
+      },
+      "nodes": {
+        "id0003": {
+          "body": "",
+          "closed": null,
+          "collapsed": false,
+          "created_at": 1000,
+          "deadline": null,
+          "deleted_at": null,
+          "id": "id0003",
+          "log": [],
+          "parent_id": null,
+          "priority": null,
+          "properties": {},
+          "rank": "aV",
+          "scheduled": null,
+          "tags": [],
+          "title": "def",
+          "todo": null,
+          "updated_at": 1000
+        },
+        "x": {
+          "body": "",
+          "closed": null,
+          "collapsed": false,
+          "created_at": 0,
+          "deadline": null,
+          "deleted_at": null,
+          "id": "x",
+          "log": [],
+          "parent_id": null,
+          "priority": null,
+          "properties": {},
+          "rank": "a",
+          "scheduled": null,
+          "tags": [],
+          "title": "abc",
+          "todo": null,
+          "updated_at": 0
+        },
+        "y": {
+          "body": "",
+          "closed": null,
+          "collapsed": false,
+          "created_at": 0,
+          "deadline": null,
+          "deleted_at": null,
+          "id": "y",
+          "log": [],
+          "parent_id": null,
+          "priority": null,
+          "properties": {},
+          "rank": "b",
+          "scheduled": null,
+          "tags": [],
+          "title": "other",
+          "todo": null,
+          "updated_at": 0
+        }
+      }
+    },
+    "focus": {
+      "field": "title",
+      "id": "id0003",
+      "offset": 0
+    },
+    "inverse": [
+      {
+        "device_id": "dev",
+        "kind": "delete",
+        "node_id": "id0003",
+        "op_id": "id0005",
+        "ts": 1000
+      },
+      {
+        "device_id": "dev",
+        "field": "title",
+        "kind": "set",
+        "node_id": "x",
+        "op_id": "id0002",
+        "ts": 1000,
+        "value": "abcdef"
+      }
+    ],
+    "ops": [
+      {
+        "device_id": "dev",
+        "field": "title",
+        "kind": "set",
+        "node_id": "x",
+        "op_id": "id0001",
+        "ts": 1000,
+        "value": "abc"
+      },
+      {
+        "device_id": "dev",
+        "kind": "create",
+        "node_id": "id0003",
+        "op_id": "id0004",
+        "ts": 1000,
+        "value": {
+          "body": "",
+          "closed": null,
+          "collapsed": false,
+          "created_at": 1000,
+          "deadline": null,
+          "deleted_at": null,
+          "id": "id0003",
+          "log": [],
+          "parent_id": null,
+          "priority": null,
+          "properties": {},
+          "rank": "aV",
+          "scheduled": null,
+          "tags": [],
+          "title": "def",
+          "todo": null,
+          "updated_at": 1000
+        }
+      }
+    ],
+    "undone": {
+      "children": {
+        "id0003": [],
+        "root": [
+          "x",
+          "y"
+        ],
+        "x": [],
+        "y": []
+      },
+      "nodes": {
+        "id0003": {
+          "body": "",
+          "closed": null,
+          "collapsed": false,
+          "created_at": 1000,
+          "deadline": null,
+          "deleted_at": 1001,
+          "id": "id0003",
+          "log": [],
+          "parent_id": null,
+          "priority": null,
+          "properties": {},
+          "rank": "aV",
+          "scheduled": null,
+          "tags": [],
+          "title": "def",
+          "todo": null,
+          "updated_at": 1000
+        },
+        "x": {
+          "body": "",
+          "closed": null,
+          "collapsed": false,
+          "created_at": 0,
+          "deadline": null,
+          "deleted_at": null,
+          "id": "x",
+          "log": [],
+          "parent_id": null,
+          "priority": null,
+          "properties": {},
+          "rank": "a",
+          "scheduled": null,
+          "tags": [],
+          "title": "abcdef",
+          "todo": null,
+          "updated_at": 0
+        },
+        "y": {
+          "body": "",
+          "closed": null,
+          "collapsed": false,
+          "created_at": 0,
+          "deadline": null,
+          "deleted_at": null,
+          "id": "y",
+          "log": [],
+          "parent_id": null,
+          "priority": null,
+          "properties": {},
+          "rank": "b",
+          "scheduled": null,
+          "tags": [],
+          "title": "other",
+          "todo": null,
+          "updated_at": 0
+        }
+      }
+    }
+  },
+  "seed": [
+    {
+      "device_id": "seed",
+      "kind": "create",
+      "node_id": "x",
+      "op_id": "seed0",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "x",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": null,
+        "tags": [],
+        "title": "abcdef",
+        "todo": null,
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "seed",
+      "kind": "create",
+      "node_id": "y",
+      "op_id": "seed1",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "y",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": null,
+        "tags": [],
+        "title": "other",
+        "todo": null,
+        "updated_at": 0
+      }
+    }
+  ],
+  "zoom": null
+}

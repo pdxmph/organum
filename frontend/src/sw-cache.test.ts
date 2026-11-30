@@ -1,0 +1,25 @@
+import { shouldCache } from '@/sw-cache'
+
+const origin = 'https://organon.example'
+const u = (path: string) => new URL(path, origin)
+
+describe('shouldCache', () => {
+  it('never caches the API', () => {
+    expect(shouldCache(u('/api/sync'), origin)).toBe(false)
+    expect(shouldCache(u('/api/'), origin)).toBe(false)
+  })
+
+  it('never caches cross-origin requests', () => {
+    expect(shouldCache(new URL('https://other.example/assets/app.js'), origin)).toBe(false)
+  })
+
+  it('caches same-origin assets and fonts', () => {
+    expect(shouldCache(u('/assets/index-abc123.js'), origin)).toBe(true)
+    expect(shouldCache(u('/assets/quattro-latin-400-normal-xyz.woff2'), origin)).toBe(true)
+    expect(shouldCache(u('/icons/icon-192.png'), origin)).toBe(true)
+  })
+
+  it('does not treat a lookalike path as the API', () => {
+    expect(shouldCache(u('/apiary/x.js'), origin)).toBe(true)
+  })
+})

@@ -1,0 +1,456 @@
+{
+  "expect": {
+    "agendaView": [
+      {
+        "date": "2026-11-21",
+        "key": "today",
+        "rows": [
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "d-A:deadline",
+            "kind": "deadline",
+            "node": "d-A",
+            "note": "DEADLINE · 23:00",
+            "overdue": false
+          },
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "d-none-09:deadline",
+            "kind": "deadline",
+            "node": "d-none-09",
+            "note": "DEADLINE · 09:00",
+            "overdue": false
+          },
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "d-none-14:deadline",
+            "kind": "deadline",
+            "node": "d-none-14",
+            "note": "DEADLINE · 14:00",
+            "overdue": false
+          },
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "d-none-notime-a:deadline",
+            "kind": "deadline",
+            "node": "d-none-notime-a",
+            "note": "DEADLINE",
+            "overdue": false
+          },
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "d-none-notime-b:deadline",
+            "kind": "deadline",
+            "node": "d-none-notime-b",
+            "note": "DEADLINE",
+            "overdue": false
+          },
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "s-A:scheduled",
+            "kind": "scheduled",
+            "node": "s-A",
+            "note": "SCHEDULED · 08:00",
+            "overdue": false
+          },
+          {
+            "crumb": "",
+            "depth": 0,
+            "key": "s-none:scheduled",
+            "kind": "scheduled",
+            "node": "s-none",
+            "note": "SCHEDULED",
+            "overdue": false
+          }
+        ],
+        "title": "Today"
+      }
+    ],
+    "openGroups": [
+      {
+        "head": "s-none",
+        "items": [
+          "s-none"
+        ]
+      },
+      {
+        "head": "d-none-notime-b",
+        "items": [
+          "d-none-notime-b"
+        ]
+      },
+      {
+        "head": "d-none-notime-a",
+        "items": [
+          "d-none-notime-a"
+        ]
+      },
+      {
+        "head": "d-none-14",
+        "items": [
+          "d-none-14"
+        ]
+      },
+      {
+        "head": "d-none-09",
+        "items": [
+          "d-none-09"
+        ]
+      },
+      {
+        "head": "d-A",
+        "items": [
+          "d-A"
+        ]
+      },
+      {
+        "head": "s-A",
+        "items": [
+          "s-A"
+        ]
+      }
+    ],
+    "openView": [
+      {
+        "date": null,
+        "head": "s-none",
+        "key": "s-none",
+        "rows": [],
+        "title": "a"
+      },
+      {
+        "date": null,
+        "head": "d-none-notime-b",
+        "key": "d-none-notime-b",
+        "rows": [],
+        "title": "b"
+      },
+      {
+        "date": null,
+        "head": "d-none-notime-a",
+        "key": "d-none-notime-a",
+        "rows": [],
+        "title": "a"
+      },
+      {
+        "date": null,
+        "head": "d-none-14",
+        "key": "d-none-14",
+        "rows": [],
+        "title": "z"
+      },
+      {
+        "date": null,
+        "head": "d-none-09",
+        "key": "d-none-09",
+        "rows": [],
+        "title": "z"
+      },
+      {
+        "date": null,
+        "head": "d-A",
+        "key": "d-A",
+        "rows": [],
+        "title": "z"
+      },
+      {
+        "date": null,
+        "head": "s-A",
+        "key": "s-A",
+        "rows": [],
+        "title": "a"
+      }
+    ],
+    "sections": [
+      {
+        "date": null,
+        "items": [],
+        "key": "overdue",
+        "title": "Overdue"
+      },
+      {
+        "date": "2026-11-21",
+        "items": [
+          {
+            "date": "2026-11-21",
+            "kind": "deadline",
+            "node": "d-A",
+            "overdueDays": 0,
+            "time": "23:00"
+          },
+          {
+            "date": "2026-11-21",
+            "kind": "deadline",
+            "node": "d-none-09",
+            "overdueDays": 0,
+            "time": "09:00"
+          },
+          {
+            "date": "2026-11-21",
+            "kind": "deadline",
+            "node": "d-none-14",
+            "overdueDays": 0,
+            "time": "14:00"
+          },
+          {
+            "date": "2026-11-21",
+            "kind": "deadline",
+            "node": "d-none-notime-a",
+            "overdueDays": 0,
+            "time": null
+          },
+          {
+            "date": "2026-11-21",
+            "kind": "deadline",
+            "node": "d-none-notime-b",
+            "overdueDays": 0,
+            "time": null
+          },
+          {
+            "date": "2026-11-21",
+            "kind": "scheduled",
+            "node": "s-A",
+            "overdueDays": 0,
+            "time": "08:00"
+          },
+          {
+            "date": "2026-11-21",
+            "kind": "scheduled",
+            "node": "s-none",
+            "overdueDays": 0,
+            "time": null
+          }
+        ],
+        "key": "today",
+        "title": "Today"
+      },
+      {
+        "date": "2026-11-22",
+        "items": [],
+        "key": "2026-11-22",
+        "title": "Tomorrow"
+      },
+      {
+        "date": "2026-11-23",
+        "items": [],
+        "key": "2026-11-23",
+        "title": "Monday"
+      },
+      {
+        "date": "2026-11-24",
+        "items": [],
+        "key": "2026-11-24",
+        "title": "Tuesday"
+      },
+      {
+        "date": "2026-11-25",
+        "items": [],
+        "key": "2026-11-25",
+        "title": "Wednesday"
+      },
+      {
+        "date": "2026-11-26",
+        "items": [],
+        "key": "2026-11-26",
+        "title": "Thursday"
+      },
+      {
+        "date": "2026-11-27",
+        "items": [],
+        "key": "2026-11-27",
+        "title": "Friday"
+      }
+    ]
+  },
+  "ops": [
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "s-none",
+      "op_id": "01AG000001",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "s-none",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "a",
+        "scheduled": "2026-11-21 Sat",
+        "tags": [],
+        "title": "a",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "d-none-notime-b",
+      "op_id": "01AG000002",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": "2026-11-21 Sat",
+        "deleted_at": null,
+        "id": "d-none-notime-b",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "b",
+        "scheduled": null,
+        "tags": [],
+        "title": "b",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "d-none-notime-a",
+      "op_id": "01AG000003",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": "2026-11-21 Sat",
+        "deleted_at": null,
+        "id": "d-none-notime-a",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "c",
+        "scheduled": null,
+        "tags": [],
+        "title": "a",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "d-none-14",
+      "op_id": "01AG000004",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": "2026-11-21 Sat 14:00",
+        "deleted_at": null,
+        "id": "d-none-14",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "d",
+        "scheduled": null,
+        "tags": [],
+        "title": "z",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "d-none-09",
+      "op_id": "01AG000005",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": "2026-11-21 Sat 09:00-10:00",
+        "deleted_at": null,
+        "id": "d-none-09",
+        "log": [],
+        "parent_id": null,
+        "priority": null,
+        "properties": {},
+        "rank": "e",
+        "scheduled": null,
+        "tags": [],
+        "title": "z",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "d-A",
+      "op_id": "01AG000006",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": "2026-11-21 Sat 23:00",
+        "deleted_at": null,
+        "id": "d-A",
+        "log": [],
+        "parent_id": null,
+        "priority": "A",
+        "properties": {},
+        "rank": "f",
+        "scheduled": null,
+        "tags": [],
+        "title": "z",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    },
+    {
+      "device_id": "d1",
+      "kind": "create",
+      "node_id": "s-A",
+      "op_id": "01AG000007",
+      "ts": 1,
+      "value": {
+        "body": "",
+        "closed": null,
+        "collapsed": false,
+        "created_at": 0,
+        "deadline": null,
+        "deleted_at": null,
+        "id": "s-A",
+        "log": [],
+        "parent_id": null,
+        "priority": "A",
+        "properties": {},
+        "rank": "g",
+        "scheduled": "2026-11-21 Sat 08:00",
+        "tags": [],
+        "title": "a",
+        "todo": "TODO",
+        "updated_at": 0
+      }
+    }
+  ],
+  "today": "2026-11-21"
+}
