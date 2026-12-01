@@ -22,4 +22,9 @@ describe('shouldCache', () => {
   it('does not treat a lookalike path as the API', () => {
     expect(shouldCache(u('/apiary/x.js'), origin)).toBe(true)
   })
+  it('leaves the link-preview posters to the network, so opening one shows the image, not the app', () => {
+    expect(shouldCache(u('/og/organum.png'), origin)).toBe(false)
+    expect(shouldCache(u('/og'), origin)).toBe(false)
+    expect(shouldCache(u('/ogham'), origin)).toBe(true)
+  })
 })

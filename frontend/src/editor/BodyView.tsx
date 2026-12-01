@@ -1,8 +1,9 @@
-import { useMemo, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, useMemo, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStoreContext } from '@/store/useStore'
 import { headingLinkTitle, parseMarkup, sourceOffset, toDomText, type Segment, type TitleOf } from './bodyText'
 import { openHeading } from './editorActions'
+import { tableBlocks, tableCells } from '@/model/orgTable'
 import { useLinkTitles } from './useLinkTitles'
 
 type Props = {
@@ -131,7 +132,8 @@ function pointToCaret(doc: Document, x: number, y: number): { node: Node; offset
 
 /**
  * A press on a rendered view (not on a link or a box): asks for the caret at the source offset under the
- * pointer, through the segment it lands in; the end of the text when the browser can't say.
+ * pointer, through the segment it lands in; in an empty table cell, that cell; the end of the text when
+ * the browser can't say.
  */
 export function placeFromPress(e: MouseEvent<HTMLElement>, text: string, segments: Segment[], onPlace: (offset: number) => void) {
   if (e.button !== 0 || (e.target as Element).closest('a[href], button')) return
@@ -139,22 +141,86 @@ export function placeFromPress(e: MouseEvent<HTMLElement>, text: string, segment
   const view = e.currentTarget
   const hit = pointToCaret(view.ownerDocument, e.clientX, e.clientY)
   const segEl = hit && view.contains(hit.node) ? hit.node.parentElement?.closest<HTMLElement>('[data-seg]') : null
-  if (!hit || !segEl) return onPlace(text.length)
+  if (!hit || !segEl) {
+    const cell = (e.target as Element).closest<HTMLElement>('[data-src]')
+    return onPlace(cell && view.contains(cell) ? Number(cell.dataset.src) : text.length)
+  }
   const range = view.ownerDocument.createRange()
   range.selectNodeContents(segEl)
   range.setEnd(hit.node, hit.offset)
   onPlace(sourceOffset(segments[Number(segEl.dataset.seg)], range.toString().length))
 }
 
+/** A table cell: the indexes of its segments in the body's flat list, and where its text starts in the body. */
+type Cell = { segs: number[]; src: number }
+
+/** A body laid out for drawing: runs of text and tables, every segment in one list with offsets into the whole body. */
+type Piece = { kind: 'text'; segs: number[] } | { kind: 'table'; head: Cell[][]; rows: { rule: boolean; cells: Cell[] }[] }
+
+/** The body's segments with absolute offsets, and its pieces: tables apart from the text around them. */
+export function layoutBody(text: string): { segments: Segment[]; pieces: Piece[]; hasTable: boolean } {
+  const blocks = tableBlocks(text)
+  if (blocks.length === 0) {
+    const segments = parseMarkup(text)
+    return { segments, pieces: [{ kind: 'text', segs: segments.map((_, i) => i) }], hasTable: false }
+  }
+  const segments: Segment[] = []
+  const pieces: Piece[] = []
+  const parse = (from: number, to: number): number[] => {
+    const idx: number[] = []
+    for (const seg of parseMarkup(text.slice(from, to))) {
+      idx.push(segments.length)
+      segments.push({ ...seg, start: seg.start + from, end: seg.end + from })
+    }
+    return idx
+  }
+  let at = 0
+  for (const b of blocks) {
+    // The newlines on either side of a table are its own edges: a table is a block.
+    const before = text[b.start - 1] === '\n' ? b.start - 1 : b.start
+    if (before > at) pieces.push({ kind: 'text', segs: parse(at, before) })
+    const rows = tableCells(text, b)
+    const firstRule = rows.findIndex((r) => r.hline)
+    const hasHead = firstRule > 0 && rows.slice(firstRule).some((r) => !r.hline)
+    const head: Cell[][] = []
+    const body: { rule: boolean; cells: Cell[] }[] = []
+    let rule = false
+    rows.forEach((r, i) => {
+      if (r.hline) {
+        rule = body.length > 0
+        return
+      }
+      const cells = r.cells.map((c) => ({ segs: parse(c.start, c.end), src: c.start }))
+      if (hasHead && i < firstRule) head.push(cells)
+      else body.push({ rule, cells })
+      rule = false
+    })
+    pieces.push({ kind: 'table', head, rows: body })
+    at = text[b.end] === '\n' ? b.end + 1 : b.end
+  }
+  if (at < text.length) pieces.push({ kind: 'text', segs: parse(at, text.length) })
+  return { segments, pieces, hasTable: true }
+}
+
 /**
  * A body while it does not hold the caret: the same text and metrics as the
- * editable, with inline org markup styled and links (web and heading) live. Pressing on it
- * asks for the caret at the matching place in the plain source.
+ * editable, with inline org markup styled, links (web and heading) live, and org tables drawn as tables.
+ * Pressing on it asks for the caret at the matching place in the plain source.
  */
 export function BodyView({ text, onPlace, onToggle, className }: Props) {
-  const segments = useMemo(() => parseMarkup(text), [text])
+  const { segments, pieces, hasTable } = useMemo(() => layoutBody(text), [text])
   const ctx = useSegmentContext(text)
-  const hasItems = segments.some((s) => s.kind === 'checkbox')
+  const hasItems = hasTable || segments.some((s) => s.kind === 'checkbox')
+  const draw = (idx: number[]) => idx.map((i) => renderSegment(segments[i], i, text, onToggle, ctx))
+  const cols = (cells: Cell[], Tag: 'th' | 'td', width: number) =>
+    Array.from({ length: width }, (_, c) => {
+      const cell = cells[c]
+      return (
+        <Tag key={c} data-src={cell?.src}>
+          {cell && draw(cell.segs)}
+        </Tag>
+      )
+    })
 
   const onMouseDown = (e: MouseEvent<HTMLElement>) => placeFromPress(e, text, segments, onPlace)
 
@@ -164,7 +230,28 @@ export function BodyView({ text, onPlace, onToggle, className }: Props) {
       data-body-view
       onMouseDown={onMouseDown}
     >
-      {segments.map((seg, i) => renderSegment(seg, i, text, onToggle, ctx))}
+      {pieces.map((p, k) => {
+        if (p.kind === 'text') return <Fragment key={k}>{draw(p.segs)}</Fragment>
+        const width = Math.max(1, ...[...p.head, ...p.rows.map((r) => r.cells)].map((r) => r.length))
+        return (
+          <table key={k} className="md-table">
+            {p.head.length > 0 && (
+              <thead>
+                {p.head.map((cells, r) => (
+                  <tr key={r}>{cols(cells, 'th', width)}</tr>
+                ))}
+              </thead>
+            )}
+            <tbody>
+              {p.rows.map((row, r) => (
+                <tr key={r} className={row.rule ? 'md-table-rule' : undefined}>
+                  {cols(row.cells, 'td', width)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )
+      })}
       {/* The extra "\n" that shows a trailing empty line, as in the editable. */}
       {toDomText(text).slice(text.length)}
     </div>

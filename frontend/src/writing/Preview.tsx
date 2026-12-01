@@ -85,13 +85,37 @@ export function PreviewPage() {
   )
 }
 
-/** A paragraph block: blank-line paragraphs, with list lines (- + 1. and checkboxes) as lists. */
+/** A paragraph block: blank-line paragraphs, with list lines (- + 1. and checkboxes) as lists and tables as tables. */
 function Prose({ markdown }: { markdown: string }) {
   const paras = markdown.split(/\n[ \t]*\n/)
   return (
     <>
       {paras.map((p, i) => {
         const lines = p.split('\n')
+        // A GFM table, as the export writes one from an org table: header, | --- | rule, rows.
+        if (lines.length >= 2 && lines.every((l) => l.startsWith('|')) && /^\|( --- \|)+$/.test(lines[1])) {
+          const cells = (l: string) => l.slice(1, -1).split('|').map((c) => c.trim())
+          return (
+            <table key={i} className="md-table">
+              <thead>
+                <tr>
+                  {cells(lines[0]).map((c, j) => (
+                    <th key={j}>{inline(c)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {lines.slice(2).map((l, r) => (
+                  <tr key={r}>
+                    {cells(l).map((c, j) => (
+                      <td key={j}>{inline(c)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )
+        }
         if (lines.every((l) => /^\s*([-+]|\d+\.)\s/.test(l))) {
           return (
             <ul key={i}>

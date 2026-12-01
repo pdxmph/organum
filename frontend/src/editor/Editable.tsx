@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { checkboxLineAt, linkTriggerAt, plainOffset, readPlainText, toDomText, toggleCheckbox } from './bodyText'
 import { setCaretOffset } from './caret'
+import { tableMove, type TableMove } from '@/model/orgTable'
+import { caretInTable, TABLE_CARET_CLASS } from './tableCaret'
 
 /** Whether this browser accepts contenteditable="plaintext-only" (Firefox before 136 reads it back as "inherit"). */
 const PLAINTEXT_ONLY = (() => {
@@ -102,6 +104,31 @@ function checkboxKeys(e: KeyboardEvent<HTMLDivElement>, onText: (text: string) =
   return true
 }
 
+/**
+ * Keys on an org table line in a body, as org's: Tab realigns and goes to the next cell (a new row past
+ * the end), Shift+Tab the previous cell, Enter the same column one row down (a new row at the end or
+ * before an hline), Opt+X (C-c C-c) realigns in place. Returns whether the key was handled.
+ */
+function tableKeys(e: KeyboardEvent<HTMLDivElement>, onText: (text: string) => void): boolean {
+  if (e.nativeEvent.isComposing || e.metaKey || e.ctrlKey) return false
+  let move: TableMove | null = null
+  if (e.key === 'Tab' && !e.altKey) move = e.shiftKey ? 'prev' : 'next'
+  else if (e.key === 'Enter' && !e.altKey && !e.shiftKey) move = 'down'
+  else if (e.altKey && e.code === 'KeyX' && !e.shiftKey) move = 'align'
+  if (!move) return false
+  const el = e.currentTarget
+  const at = selectionIn(el)
+  if (!at) return false
+  const text = readPlainText(el)
+  const r = tableMove(text, at[0], move)
+  if (!r) return false
+  e.preventDefault()
+  e.stopPropagation()
+  rewrite(el, r.text, r.caret)
+  if (r.text !== text) onText(r.text)
+  return true
+}
+
 type Props = {
   text: string
   /** A title is one line; a body or a note (in the log drawer) takes line breaks. */
@@ -163,6 +190,28 @@ export function Editable({ text, field, label, className, onText, onFocus, onPas
     }
   }
 
+  // A body goes monospaced while its caret is on a table line, so the aligned columns line up. Set on the
+  // element from selectionchange, not through React, so typing never re-renders the field.
+  useEffect(() => {
+    if (field !== 'body') return
+    const el = ref.current!
+    const doc = el.ownerDocument
+    const update = () => el.classList.toggle(TABLE_CARET_CLASS, caretInTable(el))
+    doc.addEventListener('selectionchange', update)
+    el.addEventListener('input', update)
+    el.addEventListener('blur', update)
+    return () => {
+      doc.removeEventListener('selectionchange', update)
+      el.removeEventListener('input', update)
+      el.removeEventListener('blur', update)
+      el.classList.remove(TABLE_CARET_CLASS)
+    }
+  }, [field])
+  // A render that sets className drops the class: put it back.
+  useLayoutEffect(() => {
+    if (field === 'body') ref.current!.classList.toggle(TABLE_CARET_CLASS, caretInTable(ref.current))
+  })
+
   // React's onBeforeInput is a keypress polyfill without inputType; listen natively.
   useEffect(() => {
     const el = ref.current!
@@ -191,7 +240,7 @@ export function Editable({ text, field, label, className, onText, onFocus, onPas
         field === 'title'
           ? undefined
           : (e) => {
-              if (field === 'body' && checkboxKeys(e, onText)) return
+              if (field === 'body' && (tableKeys(e, onText) || checkboxKeys(e, onText))) return
               if (!PLAINTEXT_ONLY) insertNewline(e, onText)
             }
       }

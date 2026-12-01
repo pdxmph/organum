@@ -1,5 +1,6 @@
 import { headingLinkTitle, parseMarkup } from '@/model/markup'
 import type { Tree } from '@/model/tree'
+import { tableBlocks, tableCells } from '@/model/orgTable'
 
 /**
  * A heading and its subtree as a Markdown document (Preview as Document), ported from the Mac's
@@ -16,6 +17,38 @@ export type ExportBlock = { kind: 'heading'; level: number; text: string } | { k
  * links to it as `#slug` when the target is one of `anchors` (a heading in the exported piece).
  */
 export function orgInlineToMarkdown(text: string, tree?: Tree, anchors: ReadonlySet<string> = new Set()): string {
+  const blocks = tableBlocks(text)
+  if (blocks.length === 0) return inlineToMarkdown(text, tree, anchors)
+  // Org tables become GFM tables, set off by a blank line on each side.
+  let out = ''
+  let at = 0
+  for (const b of blocks) {
+    const before = inlineToMarkdown(text.slice(at, b.start), tree, anchors).replace(/\n+$/, '')
+    if (before !== '') out += `${before}\n\n`
+    else if (out !== '') out = out.replace(/\n*$/, '\n\n')
+    out += tableToMarkdown(text, b, (t) => inlineToMarkdown(t, tree, anchors))
+    at = b.end
+  }
+  const after = inlineToMarkdown(text.slice(at), tree, anchors).replace(/^\n+/, '')
+  return after === '' ? out : `${out}\n\n${after}`
+}
+
+/**
+ * An org table as a GFM table: the first row is the header, hlines are dropped, and short rows get empty cells (a cell never holds a "|": org splits on it).
+ */
+function tableToMarkdown(text: string, block: { start: number; end: number }, md: (t: string) => string): string {
+  const rows = tableCells(text, block)
+  const data = rows.flatMap((r) => (r.hline ? [] : [r.cells.map((c) => md(text.slice(c.start, c.end)))]))
+  if (data.length === 0) return ''
+  // GFM has one header row: the first row (org's header rows above the hline are usually one).
+  const headCount = 1
+  const width = Math.max(...data.map((r) => r.length))
+  const line = (cells: string[]) => `| ${Array.from({ length: width }, (_, c) => cells[c] ?? '').join(' | ')} |`
+  const head = data.slice(0, headCount)
+  return [...head.map(line), `|${Array<string>(width).fill(' --- ').join('|')}|`, ...data.slice(headCount).map(line)].join('\n')
+}
+
+function inlineToMarkdown(text: string, tree?: Tree, anchors: ReadonlySet<string> = new Set()): string {
   const titleOf = (id: string) => (tree?.isLive(id) ? tree.nodes.get(id)!.title : null)
   let out = ''
   for (const seg of parseMarkup(text)) {

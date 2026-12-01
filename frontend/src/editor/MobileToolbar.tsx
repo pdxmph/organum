@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom'
 import type { Store } from '@/store/store'
 import { useStore, useStoreContext } from '@/store/useStore'
 import { useCoarsePointer } from './coarsePointer'
+import { caretInTable } from './tableCaret'
+import { getCaretOffset } from './caret'
 import {
   addNote,
   chainTodo,
@@ -75,6 +77,40 @@ type Button = {
   holdAlways?: boolean
 }
 
+/**
+ * Whether the focused body's caret is on a table line, followed through selectionchange (the caret moves
+ * without the store hearing of it).
+ */
+function useCaretInTable(store: Store): boolean {
+  const [inTable, setInTable] = useState(false)
+  useEffect(() => {
+    const update = () => setInTable(caretInTable(store.focus && fieldElement(store.focus)))
+    update()
+    document.addEventListener('selectionchange', update)
+    document.addEventListener('input', update, true)
+    const unsubscribe = store.subscribe(update)
+    return () => {
+      document.removeEventListener('selectionchange', update)
+      document.removeEventListener('input', update, true)
+      unsubscribe()
+    }
+  }, [store])
+  return inTable
+}
+
+/** The phone's Tab in a table: presses Tab (or Shift+Tab) on the focused body, whose table keys move the caret. */
+function tableTab(shift: boolean) {
+  return ({ store }: ActionContext): boolean => {
+    const el = store.focus && fieldElement(store.focus)
+    if (!el) return false
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab', shiftKey: shift, bubbles: true, cancelable: true }))
+    // The press recorded the old caret in the store (liveFocus); record the cell it moved to, so a
+    // re-render puts the caret there and not back.
+    if (store.focus) store.setFocus({ ...store.focus, offset: getCaretOffset(el) })
+    return true
+  }
+}
+
 /** How long a press must last to count as a hold. */
 export const LONG_PRESS_MS = 450
 
@@ -89,6 +125,7 @@ function Toolbar({ store }: { store: Store }) {
   const tree = useStore(store, (s) => s.tree)
   const zoomId = useStore(store, (s) => s.zoomId)
   const focusId = focus?.id ?? null
+  const inTable = useCaretInTable(store)
   const canDelete = useMemo(
     () => focusId !== null && !coversView(store, focusId),
     [store, focusId, tree, zoomId],
@@ -145,8 +182,13 @@ function Toolbar({ store }: { store: Store }) {
   }, [store, focus])
 
   const buttons: Button[] = [
-    { key: 'outdent', label: 'Outdent', glyph: '⇤', action: outdent },
-    { key: 'indent', label: 'Indent', glyph: '⇥', action: indent },
+    // In a table, the phone's Shift+Tab and Tab: org's previous and next cell.
+    inTable
+      ? { key: 'prevCell', label: 'Previous cell', glyph: '⇠', action: tableTab(true) }
+      : { key: 'outdent', label: 'Outdent', glyph: '⇤', action: outdent },
+    inTable
+      ? { key: 'nextCell', label: 'Next cell', glyph: '⇢', action: tableTab(false) }
+      : { key: 'indent', label: 'Indent', glyph: '⇥', action: indent },
     { key: 'moveUp', label: 'Move up', glyph: '↑', action: moveUp },
     { key: 'moveDown', label: 'Move down', glyph: '↓', action: moveDown },
     { key: 'todo', label: 'TODO', glyph: '☐', action: cycleTodo, hold: chainTodo },

@@ -4,6 +4,8 @@ import { importSummary } from '@/model/orgImport'
 import { today } from '@/model/orgDate'
 import { useStoreContext } from '@/store/useStore'
 import { recordExport } from '@/store/backend'
+import { canKeepFile, downloadText, forgetSavedFile, useSavedFile } from '@/files/save'
+import { requestSave } from '@/files/SaveKeys'
 
 /** Export the outline as one .org file (built here, so it works offline), or import one: a single undoable edit. */
 export function OrgData() {
@@ -11,13 +13,7 @@ export function OrgData() {
   const [status, setStatus] = useState('')
 
   const exportOrg = () => {
-    const url = URL.createObjectURL(new Blob([orgExport(store.tree)], { type: 'text/plain;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `organon-${today()}.org`
-    a.click()
-    // Not at once: Safari (the iOS home-screen app above all) can drop a download whose URL is already gone.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    downloadText(orgExport(store.tree), `organon-${today()}.org`)
     recordExport()
     setStatus('')
   }
@@ -38,16 +34,47 @@ export function OrgData() {
   }
 
   return (
+    <>
+      <SaveLine />
+      <p>
+        <button type="button" onClick={exportOrg}>
+          Export .org
+        </button>{' '}
+        <label className="help-file">
+          Import .org…
+          <input type="file" accept=".org,text/plain" onChange={importOrg} />
+        </label>{' '}
+        Headings with an ID update their row; the rest are added. Rows missing from the file stay.{' '}
+        <span aria-live="polite">{status}</span>
+      </p>
+    </>
+  )
+}
+
+/** Save and Save As (issue #31): where Cmd+S writes, and the buttons for both. */
+function SaveLine() {
+  const file = useSavedFile()
+  const keep = canKeepFile()
+  return (
     <p>
-      <button type="button" onClick={exportOrg}>
-        Export .org
+      <button type="button" onClick={() => requestSave(false)}>
+        Save
       </button>{' '}
-      <label className="help-file">
-        Import .org…
-        <input type="file" accept=".org,text/plain" onChange={importOrg} />
-      </label>{' '}
-      Headings with an ID update their row; the rest are added. Rows missing from the file stay.{' '}
-      <span aria-live="polite">{status}</span>
+      <button type="button" onClick={() => requestSave(true)}>
+        Save As…
+      </button>{' '}
+      {!keep && 'Cmd+S saves the outline as an .org file. This browser downloads a new copy each time.'}
+      {keep &&
+        file === null &&
+        'Cmd+S saves the outline as an .org file. The first save asks where; later saves write the same file. Cmd+Shift+S saves to a new one.'}
+      {keep && file !== null && (
+        <>
+          Cmd+S saves to <strong>{file}</strong>; Cmd+Shift+S saves to a new file.{' '}
+          <button type="button" onClick={() => void forgetSavedFile()}>
+            Forget file
+          </button>
+        </>
+      )}
     </p>
   )
 }

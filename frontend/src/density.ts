@@ -19,9 +19,10 @@ export function readDensity(): Density {
   }
 }
 
-export const DensityContext = createContext<{ density: Density; toggle: () => void }>({
+export const DensityContext = createContext<{ density: Density; toggle: () => void; set: (d: Density) => void }>({
   density: DEFAULT_DENSITY,
   toggle: () => {},
+  set: () => {},
 })
 
 export const useDensity = () => useContext(DensityContext)
@@ -38,5 +39,5 @@ export function useDensityState() {
     }
   }, [density])
   const toggle = useCallback(() => setDensity((d) => (d === 'calm' ? 'full' : 'calm')), [])
-  return { density, toggle }
+  return { density, toggle, set: setDensity }
 }

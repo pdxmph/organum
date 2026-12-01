@@ -684,6 +684,36 @@ a.meta-tag:hover {
   opacity: 0.8;
 }
 
+/* A body whose caret is on an org table line: monospaced, so the aligned columns line up (issue #18). */
+.row-body.row-body--table {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+/* An org table, drawn: in an unfocused body and in the preview. White-space resets so cells wrap normally. */
+.md-table {
+  border-collapse: collapse;
+  margin: 0.25em 0;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-table th,
+.md-table td {
+  padding: 0.15em 0.75em 0.15em 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-bullet-ring);
+}
+
+.md-table th {
+  font-weight: 700;
+  border-bottom-color: var(--color-muted);
+}
+
+.md-table tr.md-table-rule td {
+  border-top: 1px solid var(--color-muted);
+}
+
 .md-mark {
   opacity: 0.45;
 }
@@ -1196,6 +1226,28 @@ button.md-heading-link {
   gap: 0.5rem;
   padding: 0.6rem 0.75rem;
   border-bottom: 1px solid var(--color-bullet-ring);
+}
+
+/* Save's snapshot notice (server backend, issue #31): the palette's sheet, holding a short message. */
+.save-notice {
+  max-width: 28rem;
+  padding: 1rem 1.25rem;
+  gap: 0.75rem;
+}
+
+.save-notice h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.save-notice p {
+  margin: 0;
+}
+
+.save-notice-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 .search-bar input {
@@ -1818,7 +1870,215 @@ button.md-heading-link {
   pointer-events: none;
 }
 
+/* which-key (issue #27): the keys that can follow a pending prefix, above the echo line. */
+.which-key {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 32px;
+  z-index: 41;
+  max-width: 720px;
+  max-height: 50vh;
+  overflow: hidden;
+  padding: 12px;
+  border: 1px solid var(--color-bullet-ring);
+  border-radius: 8px;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  box-shadow: 0 2px 16px color-mix(in srgb, var(--color-foreground) 12%, transparent);
+  pointer-events: none;
+  font-size: 0.85rem;
+}
+
+.which-key-prefix {
+  margin-bottom: 8px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.which-key-entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.which-key-entries li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.which-key-entries kbd {
+  min-width: 28px;
+  text-align: right;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-weight: 600;
+}
+
+.which-key-entries li > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.which-key-arrow {
+  font-size: 0.7rem;
+  color: var(--color-muted);
+}
+
+.which-key-group {
+  color: var(--color-priority-b);
+}
+
+.leader-input {
+  width: 9em;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  cursor: pointer;
+}
+
+.leader-problem {
+  color: var(--color-priority-a);
+}
+
 /* A page with no field takes focus so keys reach the app (issue #11); it draws no ring. */
 [data-view-focus]:focus {
   outline: none;
+}
+
+/* The first-run welcome (/welcome, issue #10): the help page's column, one step at a time. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.welcome-body p {
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+
+.welcome-progress {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0 0 1.25rem;
+}
+
+.welcome-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-bullet-ring);
+}
+
+.welcome-dot[data-on] {
+  background: var(--color-foreground);
+}
+
+.welcome-choice {
+  border: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.welcome-option {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-bullet-ring);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.welcome-option[data-checked] {
+  border-color: var(--color-foreground);
+}
+
+.welcome-option input {
+  margin-top: 0.3rem;
+}
+
+.welcome-option strong {
+  display: block;
+  color: var(--color-foreground);
+  font-weight: 600;
+}
+
+.welcome-note {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--color-muted);
+  font-size: 0.9em;
+  line-height: 1.45;
+}
+
+.welcome-sample {
+  display: block;
+  margin-top: 0.35rem;
+  font-family: var(--font-lines, inherit);
+  color: var(--color-foreground);
+  opacity: 0.85;
+}
+
+.welcome-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.welcome-nav button {
+  font: inherit;
+  font-size: 0.9em;
+  padding: 0.3rem 1rem;
+  border: 1px solid var(--color-bullet-ring);
+  border-radius: 3px;
+  background: none;
+  color: var(--color-foreground);
+  cursor: pointer;
+}
+
+.welcome-nav button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.welcome-nav .welcome-primary {
+  border-color: var(--color-foreground);
+}
+
+/* The Keys search (issue #24): the field above the tables, and what shows when nothing matches. */
+.help-search {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.75rem 0 0;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  color: var(--color-foreground);
+  background: transparent;
+  border: 1px solid var(--color-bullet-ring);
+  border-radius: 4px;
+}
+
+.help-search::placeholder {
+  color: var(--color-muted);
+}
+
+.help-search:focus {
+  outline: none;
+  border-color: var(--color-muted);
+}
+
+.help-none {
+  margin-top: 1.5rem;
+  color: var(--color-muted);
 }

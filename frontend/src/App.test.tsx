@@ -76,6 +76,22 @@ describe('App', () => {
     expect(screen.getByText('Ctrl+Opt+J')).toBeInTheDocument()
   })
 
+  it('off the Mac the key panel says Alt, and says what that key is (issue #33)', async () => {
+    Object.defineProperty(navigator, 'platform', { configurable: true, value: 'Win32' })
+    try {
+      await renderApp('/outline')
+      act(() => void fireEvent.keyDown(window, { key: 'h', code: 'KeyH', altKey: true }))
+      expect(screen.getByText('Ctrl+Alt+J')).toBeInTheDocument()
+      expect(screen.queryByText('Ctrl+Opt+J')).not.toBeInTheDocument()
+      expect(screen.getByText(/^Alt is the key Mac keyboards call Option/)).toBeInTheDocument()
+      // Searching by the Mac's word still finds it.
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Find a key or command' }), { target: { value: 'opt j' } })
+      expect(screen.getByText('Ctrl+Alt+J')).toBeInTheDocument()
+    } finally {
+      Object.defineProperty(navigator, 'platform', { configurable: true, value: 'MacIntel' })
+    }
+  })
+
   it('the key panel leaves Escape to a field being typed in, and to a row that handled it', async () => {
     await renderApp('/outline')
     act(() => void fireEvent.keyDown(window, { key: '˙', code: 'KeyH', altKey: true }))
@@ -116,6 +132,66 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Keys' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: /^Today/ })).toBeInTheDocument()
     localStorage.removeItem('organon:density')
+  })
+
+  describe('the key panel search (issue #24)', () => {
+    const openPanel = () => act(() => void fireEvent.keyDown(window, { key: '˙', code: 'KeyH', altKey: true }))
+    const search = () => screen.getByRole('searchbox', { name: 'Find a key or command' }) as HTMLInputElement
+
+    it('Opt+H opens the panel with the caret in an empty search', async () => {
+      await renderApp('/outline')
+      openPanel()
+      expect(document.activeElement).toBe(search())
+      fireEvent.change(search(), { target: { value: 'teleport' } })
+      openPanel()
+      openPanel()
+      expect(search().value).toBe('')
+    })
+
+    it('typing filters the tables; nothing found says so', async () => {
+      await renderApp('/outline')
+      openPanel()
+      fireEvent.change(search(), { target: { value: 'option teleport' } })
+      expect(screen.getByText('Opt+Shift+K')).toBeInTheDocument()
+      expect(screen.queryByText('Opt+T')).toBeNull()
+      expect(screen.queryByRole('heading', { level: 2, name: 'Mouse' })).toBeNull()
+      fireEvent.change(search(), { target: { value: 'zzzz' } })
+      expect(screen.getByText('No keys match')).toBeInTheDocument()
+    })
+
+    it('Escape clears the search, then closes the panel and gives focus back', async () => {
+      await renderApp('/outline')
+      const before = document.createElement('button')
+      document.body.appendChild(before)
+      before.focus()
+      openPanel()
+      fireEvent.change(search(), { target: { value: 'fold' } })
+      act(() => void fireEvent.keyDown(search(), { key: 'Escape' }))
+      expect(search().value).toBe('')
+      expect(screen.getByRole('heading', { level: 1, name: 'Keys' })).toBeInTheDocument()
+      act(() => void fireEvent.keyDown(search(), { key: 'Escape' }))
+      expect(screen.queryByRole('heading', { level: 1, name: 'Keys' })).toBeNull()
+      expect(document.activeElement).toBe(before)
+      before.remove()
+    })
+
+    it('Opt+H from the search closes the panel', async () => {
+      await renderApp('/outline')
+      openPanel()
+      act(() => void fireEvent.keyDown(search(), { key: '˙', code: 'KeyH', altKey: true }))
+      expect(screen.queryByRole('heading', { level: 1, name: 'Keys' })).toBeNull()
+    })
+
+    it('on the /help page Escape in the search clears it first, then leaves once', async () => {
+      await renderApp('/help')
+      expect(document.activeElement).toBe(search())
+      fireEvent.change(search(), { target: { value: 'fold' } })
+      act(() => void fireEvent.keyDown(search(), { key: 'Escape' }))
+      expect(screen.getByRole('heading', { level: 1, name: 'Keys' })).toBeInTheDocument()
+      act(() => void fireEvent.keyDown(search(), { key: 'Escape' }))
+      expect(screen.queryByRole('heading', { level: 1, name: 'Keys' })).toBeNull()
+      expect(screen.getByRole('heading', { level: 2, name: /^Today/ })).toBeInTheDocument()
+    })
   })
 
   it('on the /help page, Opt+H and Escape leave it once, and Opt+H opens no panel there', async () => {

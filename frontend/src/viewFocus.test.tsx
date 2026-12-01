@@ -43,10 +43,16 @@ const opt = (code: string, key = 'x') => act(() => void fireEvent.keyDown(window
 const page = () => document.querySelector<HTMLElement>('.app > main')
 
 describe('the non-editing views take focus (issue #11)', () => {
-  it.each(['/', '/open', '/log', '/help', '/settings', '/tag/x'])('landing on %s focuses the page', async (path) => {
+  it.each(['/', '/open', '/log', '/settings', '/tag/x'])('landing on %s focuses the page', async (path) => {
     await app(path)
     expect(page()).not.toBeNull()
     expect(document.activeElement).toBe(page())
+  })
+
+  it('landing on /help puts the caret in its search (issue #24)', async () => {
+    await app('/help')
+    expect(page()).not.toBeNull()
+    expect(document.activeElement).toBe(page()!.querySelector('input.help-search'))
   })
 
   it('landing on a Preview focuses the page', async () => {

@@ -102,3 +102,29 @@ describe('M-< and M-> (issue #8)', () => {
     expect(k.press({ key: '.', alt: true, shift: true }, 'title')).toEqual({ kind: 'run', target: { kind: 'row', action: 'documentEnd' } })
   })
 })
+
+describe('Save and Save As (issue #31)', () => {
+  const save = { kind: 'chord', chord: { code: 'KeyS', key: 's', meta: true } }
+  const saveAs = { kind: 'chord', chord: { code: 'KeyS', key: 's', meta: true, shift: true } }
+
+  it('C-x C-s presses Cmd+S and C-x C-w Cmd+Shift+S, in a row and on a page', () => {
+    for (const field of ['title', 'body', 'page'] as const) {
+      const k = new EmacsKeymap()
+      k.press(C('x'), field)
+      expect(k.press(C('s'), field)).toEqual({ kind: 'run', target: save })
+      k.press(C('x'), field)
+      expect(k.press(C('w'), field)).toEqual({ kind: 'run', target: saveAs })
+    }
+  })
+
+  it("Doom's SPC f s saves and SPC f S saves as", () => {
+    const k = EmacsKeymap.doom()
+    const leader = { key: ' ', alt: true }
+    expect(k.press(leader, 'page').kind).toBe('pending')
+    expect(k.press(K('f'), 'page').kind).toBe('pending')
+    expect(k.press(K('s'), 'page')).toEqual({ kind: 'run', target: save })
+    k.press(leader, 'title')
+    k.press(K('f'), 'title')
+    expect(k.press(K('S', true), 'title')).toEqual({ kind: 'run', target: saveAs })
+  })
+})

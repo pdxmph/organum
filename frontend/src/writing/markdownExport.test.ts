@@ -80,4 +80,14 @@ describe('markdownExport (the Mac cases)', () => {
     expect(markdownFileName('A/B: notes?')).toBe('AB notes.md')
     expect(markdownFileName('  ')).toBe('Untitled.md')
   })
+
+  it('an org table becomes a GFM table, set off by blank lines, markup converted', () => {
+    expect(orgInlineToMarkdown('Shopping:\n| item | qty |\n|------+-----|\n| *milk* | 2 |\n| eggs |\nThen go.')).toBe(
+      'Shopping:\n\n| item | qty |\n| --- | --- |\n| **milk** | 2 |\n| eggs |  |\n\nThen go.',
+    )
+  })
+
+  it('a table alone needs no blank lines; without an hline the first row is the header', () => {
+    expect(orgInlineToMarkdown('|a|b|\n|c|d|')).toBe('| a | b |\n| --- | --- |\n| c | d |')
+  })
 })

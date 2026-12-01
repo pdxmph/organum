@@ -27,6 +27,8 @@ const urls = [
   ...walk(dist)
     .map((f) => '/' + relative(dist, f).split('\\').join('/'))
     .filter((u) => !SKIP.has(u.slice(1)))
+    // The link-preview posters are for crawlers, not the app: don't precache them.
+    .filter((u) => !u.startsWith('/og/'))
     .sort(),
 ]
 writeFileSync(join(dist, 'sw-manifest.json'), JSON.stringify(urls, null, 2) + '\n')

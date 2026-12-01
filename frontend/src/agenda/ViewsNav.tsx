@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { keyLabel } from '@/keyLabels'
 import { NavLink, useLocation } from 'react-router-dom'
 import { isOutlineRoute, OPEN_SEARCH_EVENT } from '@/App'
 import { openFoldable } from '@/model/commands'
@@ -26,16 +27,16 @@ export function ViewsNav() {
         type="button"
         className="views-search"
         aria-label="Search"
-        title="Search (Opt+Shift+/)"
+        title={keyLabel('Search (Opt+Shift+/)')}
         onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))}
       >
         ⌕
       </button>
       {isOutlineRoute(pathname) && <FoldAllButton />}
-      <NavLink to="/help" end className="views-help" aria-label="Keys" title="Keys (Opt+H)">
+      <NavLink to="/help" end className="views-help" aria-label="Keys" title={keyLabel('Keys (Opt+H)')}>
         ?
       </NavLink>
-      <NavLink to="/settings" end className="views-settings" aria-label="Settings" title="Settings (Opt+,)">
+      <NavLink to="/settings" end className="views-settings" aria-label="Settings" title={keyLabel('Settings (Opt+,)')}>
         ⚙
       </NavLink>
     </nav>

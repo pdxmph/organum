@@ -14,6 +14,7 @@ import { startServer } from '@/server'
 import { startLocal } from '@/sync/local'
 import { databaseName, readBackend, setCurrentBackend } from '@/store/backend'
 import { launchRedirect } from '@/startView'
+import { isOnboarded, welcomeRedirect } from '@/onboarding/onboarded'
 
 /**
  * The e2e test hook (window.__organon) is on in the dev server, and in a build
@@ -39,18 +40,20 @@ function installTestHook(store: Store) {
   }
 }
 
-/** The view the app opens on (Settings > Start), in place of `/` only: before the first render, so the Agenda never flashes. */
-function openOnStartView() {
+/** The view the app opens on (the welcome on a first run, else Settings > Start), in place of `/` only: before the first render, so the Agenda never flashes. */
+function openOnStartView(store: Store) {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '')
   const path = location.pathname.slice(base.length) || '/'
-  const to = launchRedirect(path)
+  // A first launch on the browser-only backend with nothing in it opens the welcome (issue #10).
+  const welcome = welcomeRedirect(path, { onboarded: isOnboarded(), local: backend === 'local', empty: store.tree.children(null).length === 0 })
+  const to = welcome ?? launchRedirect(path)
   if (to) history.replaceState(null, '', base + to + location.search + location.hash)
 }
 
 /** Starts the app on store; boot() falls back to in-memory when db is null. */
 function start(store: Store) {
   registerServiceWorker(() => store.flush())
-  openOnStartView()
+  openOnStartView(store)
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <StoreContext.Provider value={store}>

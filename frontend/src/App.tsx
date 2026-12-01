@@ -15,17 +15,19 @@ import { TypographyContext, useTypographyState } from "@/typography";
 import { SettingsPage, isSettingsKey } from "@/settings/Settings";
 import { PreviewPage } from "@/writing/Preview";
 import { toggleWriting, writingAt } from "@/writing/mode";
-import { flashEcho } from "@/editor/emacsMode";
+import { flashEcho, onEmacsPageKey } from "@/editor/emacsMode";
 import { WritingLayoutContext, useWritingLayoutState } from "@/writing/layout";
 import { SearchPalette } from "@/search/SearchPalette";
 import { closePanel, foldAllToggle } from "@/editor/editorActions";
 import { isPopNotes } from "@/editor/keymap";
 import { Outline } from "@/editor/Outline";
 import { SignedOutNotice } from "@/server";
-import { SyncStatus, WelcomeNotice } from "@/sync/SyncStatus";
+import { SyncStatus } from "@/sync/SyncStatus";
+import { Welcome } from "@/onboarding/Welcome";
 import { EchoLine } from "@/editor/EchoLine";
 import { useStore, useStoreContext } from "@/store/useStore";
 import { NotesPanel } from "@/editor/NotesPanel";
+import { SaveKeys } from "@/files/SaveKeys";
 
 /** Opt+<letter>, by key code (Opt rewrites the key): the view it opens. */
 const VIEW_KEYS: Record<string, string> = {
@@ -94,6 +96,14 @@ export default function App() {
     window.addEventListener(OPEN_SEARCH_EVENT, open);
     return () => window.removeEventListener(OPEN_SEARCH_EVENT, open);
   }, []);
+
+  // Emacs keys with no row focused (issue #11): the views, search and the key reference from any page.
+  // Capture phase, so a prefix's next key never reaches Organon's own handling first.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => onEmacsPageKey(e, navigate);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [navigate]);
 
   // Keys from anywhere, all Opt chords matched on e.code (Opt rewrites e.key: a is å). The apps bind
   // nothing on Cmd, so Ctrl and Cmd return at once. Opt+A agenda, Opt+P open tasks (Opt+O is taken system-wide on Mike's Mac), Opt+L the list
@@ -230,7 +240,6 @@ export default function App() {
             </p>
           )}
           <SignedOutNotice />
-          <WelcomeNotice />
           {/* Before the routes on purpose: layout effects run in tree order, and the outline's caret placement
               must find the panel's note already holding its text (it is fixed-position, so DOM order is moot). */}
           {notesPanel && <NotesPanel id={notesPanel} />}
@@ -243,10 +252,12 @@ export default function App() {
             <Route path="/n/:id/preview" element={<PreviewPage />} />
             <Route path="/help" element={<HelpPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/welcome" element={<Welcome />} />
             <Route path="/tag/:tag" element={<TagPage />} />
           </Routes>
           {searching && <SearchPalette onClose={() => setSearching(false)} />}
           {helpOpen && pathname !== "/help" && <Help panel onClose={() => setHelpOpen(false)} />}
+          <SaveKeys />
           <EchoLine />
           <SyncStatus />
         </div>

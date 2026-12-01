@@ -242,3 +242,18 @@ test('with the keyboard open, the picker sheet stays on screen and scrolls withi
     .toBeGreaterThanOrEqual(0)
   expect(await picker.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto')
 })
+
+test('in a table, Indent and Outdent become Next cell and Previous cell', async ({ page }) => {
+  await page.keyboard.type('Shopping')
+  await page.keyboard.press('Shift+Enter')
+  await page.keyboard.type('|a|bb')
+  await expect(toolbar(page).getByRole('button', { name: 'Next cell' })).toBeVisible()
+  await toolbar(page).getByRole('button', { name: 'Next cell' }).tap()
+  expect((await page.evaluate(() => window.__organon!.bodies())).Shopping).toBe('| a | bb |\n|   |    |')
+  await toolbar(page).getByRole('button', { name: 'Previous cell' }).tap()
+  await page.keyboard.type('z')
+  expect((await page.evaluate(() => window.__organon!.bodies())).Shopping).toBe('| a | zbb |\n|   |    |')
+  await page.keyboard.press('Shift+Enter')
+  await page.keyboard.type('after')
+  await expect(toolbar(page).getByRole('button', { name: 'Indent' })).toBeVisible()
+})

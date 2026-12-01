@@ -1,14 +1,17 @@
 import { useEffect } from 'react'
+import { keyLabel } from '@/keyLabels'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useDensity } from '@/density'
 import { THEMES, useTheme, type Theme } from '@/theme'
 import { FAMILIES, ROLES, SIZES, isDefault, useTypography, type Family } from '@/typography'
 import { OrgData } from '@/help/OrgData'
 import { STANDALONE, chooseBackend, currentBackend, type Backend } from '@/store/backend'
-import { setKeyBindings, useKeyBindings, type KeyBindings } from '@/editor/emacsMode'
+import { leaderNotation, setKeyBindings, setWhichKey, useKeyBindings, useLeader, useWhichKeySetting, type KeyBindings } from '@/editor/emacsMode'
+import { LeaderField } from './LeaderField'
 import { LINE_SPACINGS, WIDTHS, useWritingLayout, type WritingWidth } from '@/writing/layout'
 import { useViewFocus } from '@/viewFocus'
 import { START_VIEWS, setStartView, useStartView, type StartView } from '@/startView'
+import { ORG_LEARN_URL } from '@/onboarding/Welcome'
 
 /** Is this Opt+, (by key code: Opt rewrites the key)? Opens Settings, and closes it from there. */
 export function isSettingsKey(e: KeyboardEvent): boolean {
@@ -37,11 +40,14 @@ export function SettingsPage() {
 
 /** Every per-device setting: metadata, theme, fonts, and the org file in and out. */
 export function Settings({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate()
   const { density, toggle } = useDensity()
   const { theme, setTheme } = useTheme()
   const { typography, setRole, reset } = useTypography()
   const { layout, setLayout } = useWritingLayout()
   const keys = useKeyBindings()
+  const whichKey = useWhichKeySetting()
+  const leader = useLeader()
   const startView = useStartView()
   const pageRef = useViewFocus<HTMLElement>()
   return (
@@ -52,7 +58,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
           Close
         </button>
       </header>
-      <p className="help-note">Settings are kept on this device. <kbd>Opt+,</kbd> opens and closes this page.</p>
+      <p className="help-note">Settings are kept on this device. <kbd>{keyLabel('Opt+,')}</kbd> opens and closes this page.</p>
       <section className="help-setting">
         <h2>Metadata</h2>
         <p>
@@ -62,7 +68,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
           {density === 'calm'
             ? 'Rows show their state; priority, tags and dates appear on hover or on the row you are editing. Notes fold to a line.'
             : 'Rows show everything, always.'}{' '}
-          <kbd>Opt+M</kbd> flips it.
+          <kbd>{keyLabel('Opt+M')}</kbd> flips it.
         </p>
       </section>
       <section className="help-setting">
@@ -75,7 +81,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
               </option>
             ))}
           </select>{' '}
-          Paper follows the system's light and dark; the others are fixed. <kbd>Opt+Shift+H</kbd> cycles it.
+          Paper follows the system's light and dark; the others are fixed. <kbd>{keyLabel('Opt+Shift+H')}</kbd> cycles it.
         </p>
       </section>
       <section className="help-setting">
@@ -138,11 +144,28 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <select aria-label="Key bindings" value={keys} onChange={(e) => setKeyBindings(e.target.value as KeyBindings)}>
             <option value="organon">Organon</option>
             <option value="emacs">Emacs (org-mode)</option>
+            <option value="doom">Doom (Emacs + leader)</option>
           </select>{' '}
-          {keys === 'emacs'
+          {keyLabel(keys === 'emacs'
             ? "In a row, org-mode's keys: prefix chords (C-c C-t), Option as Meta, an echo line at the bottom, C-g to cancel, C-h b for the list. Organon's Opt chords still work with no row focused."
-            : "Organon's own keys (Opt chords). Emacs (org-mode) gives a row org's bindings instead."}
+            : keys === 'doom'
+              ? `Emacs's keys, plus Doom's leader (${leaderNotation(leader)}) from anywhere: ${leaderNotation(leader)} then a key opens a menu of what can follow (m for org, o to open a view, t to toggle, h b for the list).`
+              : "Organon's own keys (Opt chords). Emacs (org-mode) gives a row org's bindings instead; Doom adds a leader key and its menus.")}{' '}
+          To learn org-mode itself: <a href={ORG_LEARN_URL} target="_blank" rel="noopener">orgreps.puddingtime.net</a>.
         </p>
+        {keys === 'emacs' && (
+          <p>
+            <label>
+              <input type="checkbox" checked={whichKey} onChange={(e) => setWhichKey(e.target.checked)} /> Show the keys that can follow a
+              prefix (which-key)
+            </label>
+          </p>
+        )}
+        {keys === 'doom' && (
+          <p>
+            <LeaderField />
+          </p>
+        )}
       </section>
       <section className="help-setting">
         <h2>Writing</h2>
@@ -166,7 +189,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
             ))}
           </select>{' '}
           Writing mode only: the column's width, in characters of the Notes font, and the prose's line spacing.
-          Zoom into a heading and press <kbd>Opt+W</kbd> to write in it.
+          Zoom into a heading and press <kbd>{keyLabel('Opt+W')}</kbd> to write in it.
         </p>
       </section>
       <section className="help-setting">
@@ -197,6 +220,15 @@ export function Settings({ onClose }: { onClose: () => void }) {
       <section className="help-setting">
         <h2>Data</h2>
         <OrgData />
+      </section>
+      <section className="help-setting">
+        <h2>Welcome</h2>
+        <p>
+          <button type="button" onClick={() => navigate('/welcome')}>
+            Run the welcome again
+          </button>{' '}
+          The first-run tour: Calm or Full, keys, the start page, Writing mode, installing, and a sample outline to play with.
+        </p>
       </section>
     </main>
   )

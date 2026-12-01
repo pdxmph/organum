@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build && vite build --config vite.sw.config.ts && node scripts/post-build.mjs",
     "build:standalone": "tsc -b && VITE_STANDALONE=1 vite build --outDir dist-standalone && vite build --config vite.sw.config.ts --outDir dist-standalone && node scripts/post-build.mjs dist-standalone",
     "icons": "node scripts/make-icons.mjs",
+    "poster": "tsx scripts/make-poster.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -1,4 +1,5 @@
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual'
+import { keyLabel } from '@/keyLabels'
 import type React from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -529,7 +530,7 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
                 type="button"
                 className="outline-writing"
                 aria-pressed={writing}
-                title="Writing mode (Opt+W)"
+                title={keyLabel('Writing mode (Opt+W)')}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => toggleWriting(store.tree, zoomed.id)}
               >
@@ -538,7 +539,7 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
               <button
                 type="button"
                 className="outline-preview"
-                title="Preview as Document (Opt+Shift+P)"
+                title={keyLabel('Preview as Document (Opt+Shift+P)')}
                 onClick={() => navigate(`/n/${zoomed.id}/preview`)}
               >
                 Preview

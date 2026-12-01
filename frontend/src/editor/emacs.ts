@@ -31,6 +31,8 @@ export type RowAction =
   | 'back'
   | 'documentStart'
   | 'documentEnd'
+  | 'promote'
+  | 'demote'
 
 export type TextOp = 'wordForward' | 'wordBackward' | 'killWord'
 
@@ -44,13 +46,26 @@ export type Target =
   | { kind: 'row'; action: RowAction }
   /** A view, by route. */
   | { kind: 'navigate'; to: string }
-  /** Swallowed: `C-x C-s` (the outline saves on its own). */
+  /** Back or forward in the browser's history (Doom's SPC b [ and ]). */
+  | { kind: 'history'; delta: -1 | 1 }
+  /** Swallowed: a key that does nothing on purpose. */
   | { kind: 'nothing' }
 
-export type Scope = 'any' | 'title' | 'body'
+/**
+ * any: a row's title or body, and a page with no row focused when the target needs no row.
+ * anywhere (the Doom leader): every field and every page; a target that needs a row says so on a
+ * page instead of running.
+ */
+export type Scope = 'any' | 'title' | 'body' | 'anywhere'
 
-/** label null: an alias the key reference doesn't list. */
-export type Binding = { sequence: EKey[]; target: Target; scope: Scope; label: string | null }
+/**
+ * label null: an alias the key reference doesn't list. whichKey: the which-key menu's wording where
+ * it differs from the key reference's (an alias the reference leaves out can still be named there).
+ */
+export type Binding = { sequence: EKey[]; target: Target; scope: Scope; label: string | null; whichKey?: string }
+
+/** The label the which-key menu shows for a binding (null: not listed). */
+export const menuLabel = (b: Binding) => b.whichKey ?? b.label
 
 const C = (key: string, shift = false): EKey => ({ key, ctrl: true, shift })
 const M = (key: string, shift = false): EKey => ({ key, alt: true, shift })
@@ -62,12 +77,13 @@ const chord = (code: string, mods: Omit<Chord, 'code'> = {}): Target => ({ kind:
 const opt = (code: string, shift = false) => chord(code, { alt: true, shift })
 const row = (action: RowAction): Target => ({ kind: 'row', action })
 const text = (op: TextOp): Target => ({ kind: 'text', op })
-const b = (sequence: EKey[], target: Target, label: string | null, scope: Scope = 'any'): Binding => ({ sequence, target, scope, label })
+const b = (sequence: EKey[], target: Target, label: string | null, scope: Scope = 'any', whichKey?: string): Binding =>
+  whichKey === undefined ? { sequence, target, scope, label } : { sequence, target, scope, label, whichKey }
 
 /** Every binding, in the key reference's order, as the Mac's EMACS_BINDINGS (minus what the PWA has no feature for). */
 export const EMACS_BINDINGS: Binding[] = [
   // Structure
-  b([K('Tab')], opt('Period'), 'Fold / unfold the row'),
+  b([K('Tab')], opt('Period'), 'Fold / unfold the row (in a table: the next cell)'),
   b([K('Tab', true)], opt('Period', true), 'Fold all; with nothing open, unfold all'),
   b([M('Enter')], chord('Enter', { key: 'Enter' }), 'New row (splits mid-title)', 'title'),
   b([M('Enter')], row('newRowAfter'), null, 'body'),
@@ -88,14 +104,14 @@ export const EMACS_BINDINGS: Binding[] = [
   b([K('ArrowLeft', true)], row('todoBack'), 'TODO state back', 'title'),
   b([K('ArrowUp', true)], row('priorityUp'), 'Priority up (none, B, A)', 'title'),
   b([K('ArrowDown', true)], row('priorityDown'), 'Priority down (none, B, C)', 'title'),
-  b([Cc, K(','), K('a')], row('priorityA'), 'Priority A (C-c , then B, C, or SPC for none)'),
-  b([Cc, K(','), K('b')], row('priorityB'), null),
-  b([Cc, K(','), K('c')], row('priorityC'), null),
-  b([Cc, K(','), K(' ')], row('priorityNone'), null),
+  b([Cc, K(','), K('a')], row('priorityA'), 'Priority A (C-c , then B, C, or SPC for none)', 'any', 'Priority A'),
+  b([Cc, K(','), K('b')], row('priorityB'), null, 'any', 'Priority B'),
+  b([Cc, K(','), K('c')], row('priorityC'), null, 'any', 'Priority C'),
+  b([Cc, K(','), K(' ')], row('priorityNone'), null, 'any', 'No priority'),
   b([Cc, C('s')], opt('KeyK'), 'Schedule: the task picker'),
   b([Cc, C('d')], opt('KeyK'), 'Deadline: the task picker'),
   b([Cc, C('q')], opt('KeyK'), 'Tags: the task picker'),
-  b([Cc, C('c')], opt('KeyX'), 'Tick the checkbox at the caret'),
+  b([Cc, C('c')], opt('KeyX'), 'Tick the checkbox at the caret; in a table, realign it'),
   b([Cc, C('z')], opt('KeyJ'), 'Add a dated note'),
 
   // Moving around
@@ -133,7 +149,7 @@ export const EMACS_BINDINGS: Binding[] = [
   b([C('/')], opt('KeyZ'), 'Undo (also C-_ and C-x u)'),
   b([C('-', true)], opt('KeyZ'), null),
   b([C('_', true)], opt('KeyZ'), null),
-  b([Cx, K('u')], opt('KeyZ'), null),
+  b([Cx, K('u')], opt('KeyZ'), null, 'any', 'Undo'),
   b([C('/', true)], opt('KeyZ', true), 'Redo'),
   b([C('?', true)], opt('KeyZ', true), null),
   b([M('f')], text('wordForward'), 'Forward a word'),
@@ -144,9 +160,131 @@ export const EMACS_BINDINGS: Binding[] = [
   b([M(',', true)], row('documentStart'), null),
   b([M('>', true)], row('documentEnd'), 'End of the view (the last row)'),
   b([M('.', true)], row('documentEnd'), null),
-  b([Cx, C('s')], { kind: 'nothing' }, 'Nothing: the outline saves on its own'),
+  b([Cx, C('s')], chord('KeyS', { key: 's', meta: true }), 'Save the outline as an .org file (Cmd+S)'),
+  b([Cx, C('w')], chord('KeyS', { key: 's', meta: true, shift: true }), 'Save As: a new .org file (Cmd+Shift+S)'),
   b([C('h'), K('b')], opt('KeyH'), 'These keys (describe bindings)'),
 ]
+
+/** A named prefix for the which-key menu: `C-c` is "+org", the leader's `n` "+notes". */
+export type Group = { sequence: EKey[]; name: string }
+
+/** The Emacs prefixes, as which-key names them (the Mac's EMACS_GROUPS). */
+export const EMACS_GROUPS: Group[] = [
+  { sequence: [Cc], name: '+org' },
+  { sequence: [Cc, Cx], name: '+organon' },
+  { sequence: [Cc, K(',')], name: '+priority' },
+  { sequence: [Cc, K('a')], name: '+agenda' },
+  { sequence: [Cx], name: '+ctl-x' },
+  { sequence: [Cx, K('n')], name: '+narrow' },
+  { sequence: [C('h')], name: '+help' },
+]
+
+// --- The Doom leader (the Mac's DOOM_LEADER; issue #27) -----------------------------------------
+
+/** Doom's leader for non-evil users (doom-leader-alt-key): Option-Space. Settings can change it. */
+export const DEFAULT_LEADER: EKey = { key: ' ', alt: true }
+
+type LeaderKey = { keys: EKey[]; target: Target; label: string }
+const L = (keys: EKey[], target: Target, label: string): LeaderKey => ({ keys, target, label })
+
+/**
+ * The keys after the leader: Doom's menu layout mapped to Organon's commands, as on the Mac, minus
+ * what the PWA has no feature for (quick add to an Inbox, link markup, quit). `m` is the
+ * localleader (org-mode's keys).
+ */
+const LEADER_KEYS: LeaderKey[] = [
+  L([K(' ')], opt('Slash', true), 'Search'),
+  L([K('.')], opt('Slash', true), 'Find a heading'),
+  L([K('/')], opt('Slash', true), 'Search'),
+
+  L([K('n'), K('a')], { kind: 'navigate', to: '/' }, 'Agenda'),
+  L([K('n'), K('t')], { kind: 'navigate', to: '/open' }, 'Open tasks'),
+  L([K('n'), K('l')], { kind: 'navigate', to: '/log' }, 'Log'),
+
+  L([K('o'), K('a')], { kind: 'navigate', to: '/' }, 'Agenda'),
+  L([K('o'), K('t')], { kind: 'navigate', to: '/open' }, 'Open tasks'),
+  L([K('o'), K('l')], { kind: 'navigate', to: '/log' }, 'Log'),
+  L([K('o'), K('o')], { kind: 'navigate', to: '/outline' }, 'Outline'),
+  L([K('o'), K('p')], opt('KeyP', true), 'Preview as a document'),
+
+  L([K('m'), K('t')], opt('KeyT'), 'Cycle TODO'),
+  L([K('m'), K('p'), K('a')], row('priorityA'), 'Priority A'),
+  L([K('m'), K('p'), K('b')], row('priorityB'), 'Priority B'),
+  L([K('m'), K('p'), K('c')], row('priorityC'), 'Priority C'),
+  L([K('m'), K('p'), K(' ')], row('priorityNone'), 'No priority'),
+  L([K('m'), K('d'), K('s')], opt('KeyK'), 'Schedule'),
+  L([K('m'), K('d'), K('d')], opt('KeyK'), 'Deadline'),
+  L([K('m'), K('q')], opt('KeyK'), 'Tags'),
+  L([K('m'), K('r')], opt('KeyK', true), 'Refile (teleport)'),
+  L([K('m'), K('x')], opt('KeyX'), 'Tick the checkbox'),
+  L([K('m'), K('z')], opt('KeyJ'), 'Add a dated note'),
+  L([K('m'), K('l')], row('followLink'), 'Follow the link'),
+  L([K('m'), K("'")], chord('KeyO', { key: 'o', ctrl: true }), 'Edit the body / back to the title'),
+  L([K('m'), K('s'), K('n')], chord('Enter', { key: 'Enter', meta: true }), 'Narrow (zoom in)'),
+  L([K('m'), K('s'), K('w')], row('widen'), 'Widen (the whole outline)'),
+  L([K('m'), K('s'), K('h')], row('promote'), 'Promote (outdent)'),
+  L([K('m'), K('s'), K('l')], row('demote'), 'Demote (indent)'),
+  L([K('m'), K('s'), K('k')], opt('ArrowUp'), 'Move up'),
+  L([K('m'), K('s'), K('j')], opt('ArrowDown'), 'Move down'),
+  L([K('m'), K('s'), K('d')], opt('Backspace', true), 'Delete the subtree'),
+
+  L([K('f'), K('s')], chord('KeyS', { key: 's', meta: true }), 'Save'),
+  L([K('f'), K('S', true)], chord('KeyS', { key: 's', meta: true, shift: true }), 'Save As'),
+
+  L([K('t'), K('w')], opt('KeyW'), 'Writing mode'),
+  L([K('t'), K('m')], opt('KeyM'), 'Calm / Full'),
+  L([K('t'), K('t')], opt('KeyH', true), 'Next theme'),
+  L([K('t'), K('n')], opt('KeyJ', true), "The row's notes"),
+
+  L([K('b'), K('[')], { kind: 'history', delta: -1 }, 'Back'),
+  L([K('b'), K(']')], { kind: 'history', delta: 1 }, 'Forward'),
+  L([K('b'), K('p')], opt('BracketLeft', true), 'Previous view'),
+  L([K('b'), K('n')], opt('BracketRight', true), 'Next view'),
+
+  L([K('h'), K('b')], opt('KeyH'), 'These keys'),
+]
+
+const LEADER_GROUPS: { keys: EKey[]; name: string }[] = [
+  { keys: [K('n')], name: '+notes' },
+  { keys: [K('o')], name: '+open' },
+  { keys: [K('m')], name: '+org' },
+  { keys: [K('m'), K('p')], name: '+priority' },
+  { keys: [K('m'), K('d')], name: '+date' },
+  { keys: [K('m'), K('s')], name: '+subtree' },
+  { keys: [K('f')], name: '+file' },
+  { keys: [K('t')], name: '+toggle' },
+  { keys: [K('b')], name: '+buffer' },
+  { keys: [K('h')], name: '+help' },
+]
+
+/** The leader's bindings, from anywhere, under `leader`. */
+export const doomLeader = (leader: EKey = DEFAULT_LEADER): Binding[] =>
+  LEADER_KEYS.map((l) => ({ sequence: [leader, ...l.keys], target: l.target, scope: 'anywhere', label: l.label }))
+
+/** The leader's groups, as which-key names them. */
+export const doomGroups = (leader: EKey = DEFAULT_LEADER): Group[] =>
+  LEADER_GROUPS.map((g) => ({ sequence: [leader, ...g.keys], name: g.name }))
+
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'OS', 'Dead', 'Process', ''])
+
+/**
+ * Why a chord can't be the leader, or null if it can: it needs Ctrl or Option (a bare or Shift key
+ * would type), no Cmd (the browser's and the system's), and no Emacs binding may start with it.
+ */
+export function leaderProblem(k: EKey & { meta?: boolean }): string | null {
+  if (MODIFIER_KEYS.has(k.key)) return 'Hold Ctrl or Option and press a key'
+  if (k.meta) return 'Cmd belongs to the browser: use Ctrl or Option'
+  if (!k.ctrl && !k.alt) return 'The leader needs Ctrl or Option'
+  const key = normalized(k)
+  const name = emacsNotation([key])
+  if (same(key, { key: 'g', ctrl: true })) return `${name} is keyboard-quit`
+  const clash = EMACS_BINDINGS.find((b) => same(normalized(b.sequence[0]), key))
+  if (clash) return clash.sequence.length > 1 ? `${name} is already an Emacs prefix` : `${name} is already an Emacs key`
+  return null
+}
+
+/** One line of the which-key menu: the next key and what it does, or the group it opens. */
+export type WhichKeyEntry = { key: string; label: string; isGroup: boolean }
 
 /** What a press comes to. */
 export type Resolution =
@@ -157,6 +295,8 @@ export type Resolution =
   | { kind: 'unbound'; echo: string }
   /** C-g: the prefix, if any, is dropped. */
   | { kind: 'cancelled' }
+  /** With a which-key menu: Escape, or Backspace back past the first key, closes the menu quietly. */
+  | { kind: 'closed' }
   /** No binding starts with this key and no prefix is pending: Organon's own handling. */
   | { kind: 'passThrough' }
 
@@ -165,14 +305,72 @@ const same = (a: EKey, b: EKey) => a.key === b.key && !!a.ctrl === !!b.ctrl && !
 /** A single-character key lowercased, as the bindings are written. */
 const normalized = (k: EKey): EKey => (k.key.length === 1 ? { ...k, key: k.key.toLowerCase() } : k)
 
-const covers = (scope: Scope, field: 'title' | 'body') => scope === 'any' || scope === field
+/** Where keys land: a row's title or body, or a page with no row focused (the Agenda, Settings, ...). */
+export type Field = 'title' | 'body' | 'page'
+
+/**
+ * The Opt chords the app shell runs with no row focused: the key reference, density, theme, search,
+ * Writing, Preview, fold all, the previous and next view.
+ */
+const SHELL_CHORDS = new Set([
+  'KeyH',
+  'KeyM',
+  'Shift+KeyH',
+  'Shift+Slash',
+  'Shift+KeyP',
+  'KeyW',
+  'Shift+Period',
+  'Shift+BracketLeft',
+  'Shift+BracketRight',
+])
+
+/** Can this binding run with no row focused (issue #11)? Views, history, and the shell's own chords (Save too). */
+export function onPage(target: Target): boolean {
+  if (target.kind === 'navigate' || target.kind === 'history' || target.kind === 'nothing') return true
+  if (target.kind !== 'chord') return false
+  const c = target.chord
+  // Save and Save As (Cmd+S, Cmd+Shift+S): the shell's, from any page.
+  if (c.meta && !c.alt && !c.ctrl && c.code === 'KeyS') return true
+  return !!c.alt && !c.ctrl && !c.meta && SHELL_CHORDS.has(`${c.shift ? 'Shift+' : ''}${c.code}`)
+}
+
+const covers = (b: Binding, field: Field) =>
+  b.scope === 'anywhere' || (field === 'page' ? b.scope === 'any' && onPage(b.target) : b.scope === 'any' || b.scope === field)
+
+const startsWith = (seq: EKey[], prefix: EKey[]) => prefix.length <= seq.length && prefix.every((k, i) => same(normalized(seq[i]), k))
 
 /** The prefix state machine: one for the app (only one field holds the keyboard). */
 export class EmacsKeymap {
   pending: EKey[] = []
-  readonly bindings: Binding[]
-  constructor(bindings: Binding[] = EMACS_BINDINGS) {
+  /** The last sequence that ran, in Emacs's notation (for a message about it). */
+  lastSequence = ''
+  bindings: Binding[]
+  /** The which-key menu's group names. With any, the keymap has a menu: Escape closes a pending prefix and Backspace steps back a key. */
+  groups: Group[]
+  constructor(bindings: Binding[] = EMACS_BINDINGS, groups: Group[] = []) {
     this.bindings = bindings
+    this.groups = groups
+  }
+
+  /** Emacs mode, with which-key's menu when `whichKey`. */
+  static emacs(whichKey: boolean) {
+    return new EmacsKeymap(EMACS_BINDINGS, whichKey ? EMACS_GROUPS : [])
+  }
+
+  /** Doom mode: the Emacs keys plus the leader, every prefix named. */
+  static doom(leader: EKey = DEFAULT_LEADER) {
+    return new EmacsKeymap([...EMACS_BINDINGS, ...doomLeader(leader)], [...EMACS_GROUPS, ...doomGroups(leader)])
+  }
+
+  /** Takes another keymap's tables (a settings change), dropping a pending prefix. */
+  use(other: EmacsKeymap) {
+    this.bindings = other.bindings
+    this.groups = other.groups
+    this.pending = []
+  }
+
+  get hasMenu() {
+    return this.groups.length > 0
   }
 
   get isPending() {
@@ -183,17 +381,28 @@ export class EmacsKeymap {
     this.pending = []
   }
 
-  press(keys: EKey, field: 'title' | 'body'): Resolution {
+  press(keys: EKey, field: Field): Resolution {
     const key = normalized(keys)
     if (same(key, { key: 'g', ctrl: true })) {
       this.pending = []
       return { kind: 'cancelled' }
     }
+    if (this.hasMenu && this.pending.length > 0 && !key.ctrl && !key.alt && !key.shift) {
+      if (key.key === 'Escape') {
+        this.pending = []
+        return { kind: 'closed' }
+      }
+      if (key.key === 'Backspace') {
+        this.pending = this.pending.slice(0, -1)
+        return this.pending.length ? { kind: 'pending', echo: `${emacsNotation(this.pending)}-` } : { kind: 'closed' }
+      }
+    }
     const seq = [...this.pending, key]
-    const live = this.bindings.filter((b) => covers(b.scope, field) && b.sequence.length >= seq.length)
+    const live = this.bindings.filter((b) => covers(b, field) && b.sequence.length >= seq.length)
     const hit = live.find((b) => b.sequence.length === seq.length && b.sequence.every((k, i) => same(normalized(k), seq[i])))
     if (hit) {
       this.pending = []
+      this.lastSequence = emacsNotation(seq)
       return { kind: 'run', target: hit.target }
     }
     if (live.some((b) => seq.every((k, i) => same(normalized(b.sequence[i]), k)))) {
@@ -203,6 +412,38 @@ export class EmacsKeymap {
     const was = this.pending.length > 0
     this.pending = []
     return was ? { kind: 'unbound', echo: `${emacsNotation(seq)} is undefined` } : { kind: 'passThrough' }
+  }
+
+  /** Whether `k` starts a binding that can run in `field` (the leader, from a page). */
+  starts(k: EKey, field: Field): boolean {
+    const key = normalized(k)
+    return this.bindings.some((b) => covers(b, field) && same(normalized(b.sequence[0]), key))
+  }
+
+  /**
+   * What can follow the pending prefix in `field`, for the which-key menu, in the table's order: each
+   * next key once, a group when longer bindings start with it (named by `groups`, else "+prefix"),
+   * else its binding's menu label. Empty with nothing pending.
+   */
+  continuations(field: Field): WhichKeyEntry[] {
+    const n = this.pending.length
+    if (n === 0) return []
+    const live = this.bindings.filter((b) => covers(b, field) && b.sequence.length > n && startsWith(b.sequence, this.pending))
+    const out: WhichKeyEntry[] = []
+    const seen: EKey[] = []
+    for (const binding of live) {
+      const nextKey = normalized(binding.sequence[n])
+      if (seen.some((k) => same(k, nextKey))) continue
+      const next = [...this.pending, nextKey]
+      const isGroup = live.some((b) => b.sequence.length > n + 1 && startsWith(b.sequence, next))
+      const label = isGroup
+        ? (this.groups.find((g) => g.sequence.length === next.length && startsWith(g.sequence, next))?.name ?? '+prefix')
+        : menuLabel(binding)
+      if (label === null) continue
+      seen.push(nextKey)
+      out.push({ key: emacsNotation([nextKey]), label, isGroup })
+    }
+    return out
   }
 }
 

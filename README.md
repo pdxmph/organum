@@ -8,7 +8,7 @@ Organum is the browser-only edition of Organon, a personal outliner. This repo i
 
 ## Using it
 
-- **Opt+H** lists every key (Opt is Alt off the Mac). Settings > Keys offers Emacs (org-mode) bindings.
+- **Opt** is the Option key on a Mac and **Alt** on Windows and Linux (Emacs calls it Meta); off the Mac the app labels it Alt. **Opt+H** lists every key; type in its search field to find one. Settings > Keys offers Emacs (org-mode) bindings.
 - **Settings > Data** imports and exports `.org` files. Export now and then: clearing the browser's site data clears the outline. The corner word says `not exported` after a week of edits with no export.
 - New to org-mode? https://orgreps.puddingtime.net
 

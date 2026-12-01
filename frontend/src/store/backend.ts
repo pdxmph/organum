@@ -77,8 +77,6 @@ export function startLocalClock(now = Date.now()) {
 
 export const recordExport = (now = Date.now()) => put(EXPORTED, now)
 export const recordLocalEdit = (now = Date.now()) => put(EDITED, now)
-/** Whether anything was ever edited on the browser-only backend (the standalone welcome shows until then). */
-export const everEditedLocally = () => num(EDITED) !== null
 
 /**
  * Whether to remind: there are edits since the last export (or since the first launch, before

@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react'
+import { keyLabel } from '@/keyLabels'
 import { useNavigate } from 'react-router-dom'
 import { liveLog } from '@/model/log'
 import { isNoteFocus } from '@/store/store'
@@ -54,7 +55,7 @@ export function NotesPanel({ id }: { id: string }) {
         </button>
       </header>
       {notes.length === 0 ? (
-        <p className="notes-panel-empty">No notes yet. Opt+J adds one.</p>
+        <p className="notes-panel-empty">No notes yet. {keyLabel('Opt+J')} adds one.</p>
       ) : (
         <>
           <p className="notes-panel-count">{notes.length === 1 ? '1 note' : `${notes.length} notes`}</p>
