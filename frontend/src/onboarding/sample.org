@@ -1,0 +1,30 @@
+* Tour of Organon :tour:
+A sample outline to play with. Delete this heading (Opt+Shift+Backspace) when you are done, and everything under it goes too.
+** Moving around
+Enter makes a new row; Tab and Shift+Tab indent and outdent; Opt+Up and Opt+Down move a row.
+Opt+. folds a row, Opt+Enter zooms into it and Escape zooms back out.
+*** A child to fold
+**** And a grandchild
+** TODO [#A] Try a task :tour:
+SCHEDULED: {{today}}
+Opt+T cycles the state, Opt+1 / 2 / 3 set the priority, and Opt+K opens the picker for tags and dates. This one is on today's Agenda (Opt+A).
+** TODO Something with a deadline
+DEADLINE: {{today+2}}
+Deadlines show on the Agenda ahead of the day.
+** DONE Something already done
+** A checklist [0/3]
+- [ ] Click a box to tick it
+- [ ] Enter on an item adds the next
+- [ ] Opt+X ticks the item at the caret
+** Notes and the log
+Shift+Enter edits a row's note, like this one. Opt+J adds a dated note to the row's log; Opt+Shift+J shows the notes.
+** Links and tags
+Type [[ in a title or note to link to another heading. Click a tag (like :tour: above) to see everything carrying it.
+** An essay, in Writing mode
+Zoom into this heading (Opt+Enter) and press Opt+W. The heading and everything under it read as a document; Opt+Shift+P previews it as one page.
+*** The first section
+Prose lives in a heading's note. In Writing mode, Enter at the end of a title goes into its prose.
+*** The second section
+Opt+Enter in prose starts the next heading; Opt+Shift+Enter a subheading.
+** Learning org-mode
+Organon's outline is org-mode's: TODO states, priorities, tags, SCHEDULED and DEADLINE. To learn org-mode itself, try https://orgreps.puddingtime.net

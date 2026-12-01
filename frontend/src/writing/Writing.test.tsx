@@ -119,6 +119,15 @@ describe('Writing mode', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(`/n/${E}`)
   })
 
+  it('the preview draws an org table in the prose as a table', async () => {
+    const { store, E } = await essay()
+    act(() => void store.dispatch({ type: 'setBody', id: E, body: 'Intro\n| k | v |\n|---+---|\n| *a* | 1 |' }))
+    act(() => void fireEvent.keyDown(window, { key: '∏', code: 'KeyP', altKey: true, shiftKey: true }))
+    const table = document.querySelector('table.md-table')!
+    expect([...table.querySelectorAll('th')].map((c) => c.textContent)).toEqual(['k', 'v'])
+    expect([...table.querySelectorAll('td')].map((c) => c.innerHTML)).toEqual(['<strong>a</strong>', '1'])
+  })
+
   it('a leaf in Writing mode gets no empty scaffold row: its own prose takes the caret', async () => {
     const { store, P, container } = await essay()
     act(() => void fireEvent.click(container.querySelector(`[data-node-id="${P}"] .bullet`)!))

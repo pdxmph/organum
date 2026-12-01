@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- The link-preview poster (og:image), 1200×630. make-poster.mjs fills the slots per variant and
+     screenshots it into public/og/. The outline on the right is drawn to look like the app's rows. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      @font-face { font-family: Quattro; font-weight: 400; src: url(../node_modules/@fontsource/ia-writer-quattro/files/ia-writer-quattro-latin-400-normal.woff2); }
+      @font-face { font-family: Quattro; font-weight: 700; src: url(../node_modules/@fontsource/ia-writer-quattro/files/ia-writer-quattro-latin-700-normal.woff2); }
+      @font-face { font-family: Quattro; font-weight: 400; font-style: italic; src: url(../node_modules/@fontsource/ia-writer-quattro/files/ia-writer-quattro-latin-400-italic.woff2); }
+      /* Catppuccin Mocha, as the app's catppuccin-mocha theme (src/index.css). */
+      :root { --bg: #1e1e2e; --ink: #cdd6f4; --muted: #9399b2; --rule: #313244; --card: #181825; --bullet: #585b70; --heading: #cba6f7;
+        --todo: #fab387; --next: #89b4fa; --waiting: #f9e2af; --done: #a6e3a1; --tag: #b4befe; --scheduled: #94e2d5; --deadline: #f38ba8; --cookie: #f9e2af; --prio-a: #f38ba8; }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; }
+      body { background: var(--bg); color: var(--ink); font-family: Quattro, ui-sans-serif, sans-serif; display: grid; grid-template-columns: 500px 1fr; gap: 48px; padding: 64px 56px 56px 72px; }
+      .left { display: flex; flex-direction: column; }
+      .mark { display: flex; align-items: center; gap: 18px; }
+      .mark svg { width: 64px; height: 64px; flex: none; }
+      h1 { color: var(--heading); font-size: 68px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; }
+      .tag { font-size: 31px; line-height: 1.25; margin-top: 30px; }
+      ul { list-style: none; padding: 0; margin-top: 28px; display: grid; gap: 12px; }
+      li { font-size: 21px; line-height: 1.35; color: var(--muted); padding-left: 22px; position: relative; }
+      li::before { content: ""; position: absolute; left: 2px; top: 11px; width: 7px; height: 7px; border-radius: 50%; background: var(--heading); }
+      .host { margin-top: auto; font-size: 21px; color: var(--ink); }
+      .card { align-self: center; background: var(--card); border: 1px solid var(--rule); border-radius: 18px; padding: 26px 28px; box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.6); font-size: 20px; min-width: 0; overflow: hidden; }
+      .views { display: flex; gap: 18px; font-size: 16px; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 14px; margin-bottom: 16px; }
+      .views b { color: var(--ink); font-weight: 700; }
+      .row { display: flex; align-items: baseline; gap: 10px; line-height: 1.95; white-space: nowrap; }
+      .row::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--bullet); transform: translateY(-3px); }
+      .i1 { padding-left: 26px; } .i2 { padding-left: 52px; }
+      .top { font-weight: 700; color: var(--heading); }
+      .st { font-size: 14px; font-weight: 700; letter-spacing: 0.5px; border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; line-height: 1.5; }
+      .s-todo { color: var(--todo); } .s-next { color: var(--next); } .s-waiting { color: var(--waiting); } .s-done { color: var(--done); }
+      .done .t { color: var(--muted); text-decoration: line-through; }
+      .tg { color: var(--tag); } .dl { color: var(--deadline); } .sc { color: var(--scheduled); } .meta.ck { color: var(--cookie); } .pa { color: var(--prio-a); }
+      .meta { font-size: 15px; color: var(--muted); }
+      .note { padding-left: 66px; font-size: 17px; font-style: italic; color: var(--muted); line-height: 1.6; margin-top: -4px; }
+    </style>
+  </head>
+  <body>
+    <div class="left">
+      <div class="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#cba6f7"><circle cx="12.8" cy="19.2" r="4"/><rect x="21" y="16.5" width="30.2" height="5.4" rx="2.7"/><circle cx="21.8" cy="32" r="4"/><rect x="30.1" y="29.3" width="21.1" height="5.4" rx="2.7"/><circle cx="21.8" cy="44.8" r="4"/><rect x="30.1" y="42.1" width="21.1" height="5.4" rx="2.7"/></g></svg><h1 id="name"></h1></div>
+      <p class="tag" id="tagline"></p>
+      <ul id="points"></ul>
+      <p class="host" id="host"></p>
+    </div>
+    <div class="card">
+      <div class="views"><span>Agenda</span><span>Open</span><span>Log</span><b>Outline</b></div>
+      <div class="row top"><span class="t">Home</span> <span class="meta ck">[1/2]</span></div>
+      <div class="row i1"><span class="st s-todo">TODO</span><span class="t">Renew passport</span><span class="meta"><span class="dl">Dec 12</span> · <span class="tg">#errands</span></span></div>
+      <div class="row i1 done"><span class="st s-done">DONE</span><span class="t">Book the plumber</span></div>
+      <div class="row top"><span class="t">Writing</span></div>
+      <div class="row i1"><span class="st s-next">NEXT</span><span class="t">Draft the talk</span><span class="meta"><span class="pa">#A</span> · <span class="sc">today</span></span></div>
+      <div class="note">[Sun 09:10] Opening works; cut slide 4</div>
+      <div class="row i2"><span class="t">Outline the second half</span></div>
+      <div class="row i1"><span class="st s-waiting">WAITING</span><span class="t">Notes from Sam</span><span class="meta">+1w</span></div>
+    </div>
+  </body>
+</html>

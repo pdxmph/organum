@@ -1,7 +1,7 @@
 import { useStore, useStoreContext } from '@/store/useStore'
 import { ServerStatus } from '@/server'
 import { Link } from 'react-router-dom'
-import { STANDALONE, currentBackend, everEditedLocally, exportOverdue } from '@/store/backend'
+import { currentBackend, exportOverdue } from '@/store/backend'
 
 /** One muted word in the corner, no spinner: the sync state on the server backend, `local` on the browser-only one. */
 export function SyncStatus() {
@@ -24,18 +24,5 @@ function LocalStatus() {
         not exported
       </Link>
     </div>
-  )
-}
-
-/** The standalone build's first-run line, until the first edit: what this is and where the outline lives. */
-export function WelcomeNotice() {
-  const store = useStoreContext()
-  useStore(store, (s) => s.tree)
-  if (!STANDALONE || everEditedLocally()) return null
-  return (
-    <p role="status" className="notice">
-      Organon is an outliner that keeps everything in this browser, with no account. Start in{' '}
-      <Link to="/outline">Outline</Link>, or bring an org file in from <Link to="/settings">Settings</Link>. Opt+H lists the keys.
-    </p>
   )
 }

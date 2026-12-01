@@ -189,3 +189,77 @@ describe('Emacs row actions on the document (issue #8)', () => {
     expect(store.tree.children(null).map((n) => n.id)).toEqual([E])
   })
 })
+
+describe('Emacs keys on a page with no row (issue #11)', () => {
+  async function page(path: string) {
+    const store = await Store.boot(null)
+    store.dispatch({ type: 'createChild', parentId: null, title: 'A' })
+    store.setFocus(null)
+    render(
+      <StoreContext.Provider value={store}>
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+          <Where />
+        </MemoryRouter>
+      </StoreContext.Provider>,
+    )
+    return store
+  }
+  const at = () => (document.activeElement as HTMLElement | null) ?? document.body
+  const key = (k: string, mods: { ctrlKey?: boolean; shiftKey?: boolean } = {}) =>
+    act(() => void fireEvent.keyDown(at(), { key: k, code: /^[a-z]$/.test(k) ? `Key${k.toUpperCase()}` : k, ...mods }))
+  const location = () => screen.getByTestId('location')
+
+  it('C-c a o from the Agenda opens the outline', async () => {
+    await page('/')
+    key('c', { ctrlKey: true })
+    expect(document.querySelector('.echo-line')).toHaveTextContent('C-c-')
+    key('a')
+    key('o')
+    expect(location()).toHaveTextContent('/outline')
+  })
+
+  it('C-c a l from Settings opens the log', async () => {
+    await page('/settings')
+    key('c', { ctrlKey: true })
+    key('a')
+    key('l')
+    expect(location()).toHaveTextContent('/log')
+  })
+
+  it('C-h b on the Agenda opens the key reference; C-s opens search', async () => {
+    await page('/')
+    key('h', { ctrlKey: true })
+    key('b')
+    expect(screen.getByText('Emacs keys (in a row)')).toBeInTheDocument()
+    // The reference opens into its search field (issue #24), where keys type; Escape gives the page back.
+    key('Escape')
+    expect(screen.queryByText('Emacs keys (in a row)')).toBeNull()
+    key('s', { ctrlKey: true })
+    expect(document.querySelector('.search-palette, [role="dialog"]')).not.toBeNull()
+  })
+
+  it('C-g drops a pending prefix; a row-only key is undefined, not a crash', async () => {
+    await page('/open')
+    key('c', { ctrlKey: true })
+    key('g', { ctrlKey: true })
+    expect(document.querySelector('.echo-line')).toHaveTextContent('Quit')
+    key('c', { ctrlKey: true })
+    key('t', { ctrlKey: true })
+    expect(document.querySelector('.echo-line')).toHaveTextContent('C-c C-t is undefined')
+    expect(location()).toHaveTextContent('/open')
+  })
+
+  it('Opt chords still work on a page in Emacs mode', async () => {
+    await page('/')
+    act(() => void fireEvent.keyDown(at(), { key: '¬', code: 'KeyL', altKey: true }))
+    expect(location()).toHaveTextContent('/outline')
+  })
+
+  it('Organon keys: Ctrl+C on a page does nothing', async () => {
+    setKeyBindings('organon')
+    await page('/')
+    key('c', { ctrlKey: true })
+    expect(document.querySelector('.echo-line')).toBeNull()
+  })
+})
