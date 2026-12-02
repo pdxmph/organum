@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMACS_BINDINGS, EmacsKeymap, emacsNotation, eventKey, previousTodo, priorityDown, priorityUp } from './emacs'
+import { EMACS_BINDINGS, EmacsKeymap, emacsNotation, eventKey, nextTodo, previousTodo, priorityDown, priorityUp } from './emacs'
 
 const C = (key: string, shift = false) => ({ key, ctrl: true, shift })
 const K = (key: string, shift = false) => ({ key, shift })
@@ -86,10 +86,15 @@ describe('org row rules', () => {
     expect(priorityDown('A')).toBe('B')
   })
   it('TODO back: none → DONE → TODO → none, others to TODO', () => {
-    expect(previousTodo(null)).toBe('DONE')
-    expect(previousTodo('DONE')).toBe('TODO')
+    // Org's order through every state (issue #39): none, TODO, NEXT, WAITING, DONE, CANCELLED.
+    expect(nextTodo(null)).toBe('TODO')
+    expect(nextTodo('TODO')).toBe('NEXT')
+    expect(nextTodo('WAITING')).toBe('DONE')
+    expect(nextTodo('CANCELLED')).toBeNull()
+    expect(previousTodo(null)).toBe('CANCELLED')
+    expect(previousTodo('DONE')).toBe('WAITING')
     expect(previousTodo('TODO')).toBeNull()
-    expect(previousTodo('WAITING')).toBe('TODO')
+    expect(previousTodo('GONE')).toBeNull()
   })
 })
 

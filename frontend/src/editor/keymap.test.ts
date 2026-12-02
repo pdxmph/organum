@@ -211,6 +211,13 @@ describe('keyToCommand', () => {
       expect(keyToCommand(opt('KeyJ'), ctx())).toBe('addNote')
     })
 
+    it('Opt+Shift+A archives (owned); bare Opt+A is left to the shell', () => {
+      expect(keyToCommand(opt('KeyA', { shiftKey: true }), ctx())).toBe('archive')
+      expect(ownsKey(opt('KeyA', { shiftKey: true }))).toBe(true)
+      expect(keyToCommand(opt('KeyA'), ctx())).toBeNull()
+      expect(ownsKey(opt('KeyA'))).toBe(false)
+    })
+
     it('Opt+Shift+Backspace deletes the subtree, never the whole view, and is owned either way', () => {
       expect(keyToCommand(opt('Backspace', { shiftKey: true }), ctx())).toEqual({ type: 'deleteNode', id: 'n' })
       expect(keyToCommand(opt('Backspace', { shiftKey: true }), ctx({ isOnlyRow: true }))).toBeNull()

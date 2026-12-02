@@ -1,4 +1,5 @@
 import { orgLogbook } from './orgLog'
+import { DEFAULT_TODO_STATES, formatTodoLine, sameStates, todoStates, type TodoStates } from './todoStates'
 import type { Tree } from './tree'
 import type { Node } from './types'
 
@@ -22,8 +23,11 @@ export function unescapeBodyLine(line: string): string {
  * fixtures in fixtures/org hold both to it). Deleted nodes are skipped;
  * collapsed state is not exported; dates are written as stored. Sections are
  * separated by a blank line; the file ends in one newline, or is empty.
+ *
+ * With states other than the defaults (issue #39) the file opens with their `#+TODO:` line and a blank line, so
+ * org (and a re-import) reads the custom keywords; with the defaults nothing is added.
  */
-export function orgExport(tree: Tree): string {
+export function orgExport(tree: Tree, states: TodoStates = todoStates()): string {
   const sections: string[] = []
   const walk = (parent: string | null, depth: number) => {
     for (const n of tree.children(parent)) {
@@ -32,7 +36,9 @@ export function orgExport(tree: Tree): string {
     }
   }
   walk(null, 0)
-  return sections.length === 0 ? '' : sections.join('\n').replace(/\n+$/, '') + '\n'
+  const line = sameStates(states, DEFAULT_TODO_STATES) ? null : formatTodoLine(states)
+  if (sections.length === 0) return line === null ? '' : line + '\n'
+  return (line === null ? '' : line + '\n\n') + sections.join('\n').replace(/\n+$/, '') + '\n'
 }
 
 /** One node's headline, planning line, drawers and body, ending in a newline. */

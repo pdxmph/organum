@@ -98,6 +98,19 @@ describe('agendaSections', () => {
     expect(allIds(t)).toEqual([])
   })
 
+  it('a task in an archived tree (under an ARCHIVE tag or the archive target) is absent', () => {
+    const t = tree(
+      { id: 'p', tags: ['ARCHIVE'] },
+      { id: 'c', parent_id: 'p', todo: 'TODO', deadline: '2026-11-21 Sat' },
+      { id: 'q', properties: { ORGANON_ARCHIVE: 'target' } },
+      { id: 'd', parent_id: 'q', todo: 'TODO', scheduled: '2026-11-21 Sat' },
+      { id: 'e', todo: 'TODO', tags: ['ARCHIVE'], scheduled: '2026-11-21 Sat' },
+      { id: 'f', todo: 'NEXT', scheduled: '2026-11-21 Sat' },
+    )
+    expect(allIds(t)).toEqual(['f'])
+    expect(openGroups(t).map((g) => g.head.id)).toEqual(['f'])
+  })
+
   it('Review Focus 5: a task whose parent is deleted (subtree delete, e.g. from another device) is absent', () => {
     const t = tree({ id: 'p' }, { id: 'c', parent_id: 'p', todo: 'TODO', deadline: '2026-11-21 Sat' })
     expect(allIds(t)).toEqual(['c'])

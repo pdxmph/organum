@@ -255,6 +255,16 @@ body {
   background: var(--color-notice);
 }
 
+/* The iCloud signed-out line: the words, then Apple's sign-in button (a block CloudKit draws), in one row. */
+.icloud-signin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.4rem;
+}
+
 /* A button in a notice that reads like its links. */
 .notice-action {
   padding: 0;
@@ -585,7 +595,8 @@ body {
 }
 
 .chip--done,
-.chip--cancelled {
+.chip--cancelled,
+.chip--closed {
   color: var(--color-done);
   background: var(--color-done-fill);
   text-decoration: line-through;
@@ -948,7 +959,11 @@ button.md-heading-link {
 
 .picker-footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+}
+
+.picker .picker-archive {
+  color: var(--color-muted);
 }
 
 .picker .picker-done {
@@ -2081,4 +2096,90 @@ button.md-heading-link {
 .help-none {
   margin-top: 1.5rem;
   color: var(--color-muted);
+}
+
+/* Settings > States (issue #39): one grid for each list, so every chip is as wide as the widest and the
+   controls line up in columns whatever the words; an add field under each list. */
+.states-list h3 {
+  margin: 1rem 0 0.1rem;
+  font-size: 1em;
+  font-weight: 600;
+}
+
+.states-list ul {
+  display: grid;
+  grid-template-columns: max-content repeat(4, max-content);
+  column-gap: 0.35rem;
+  row-gap: 0.35rem;
+  align-items: center;
+  list-style: none;
+  margin: 0.5rem 0 0.6rem;
+  padding: 0;
+}
+
+.states-item {
+  display: contents;
+}
+
+.states-item .chip {
+  cursor: default;
+  justify-self: stretch;
+  margin: 0 0.4rem 0 0;
+  text-align: center;
+}
+
+.help-setting .states-item button {
+  font-size: 0.8em;
+  padding: 0.1rem 0.5rem;
+}
+
+.help-setting .states-icon {
+  min-width: 1.9rem;
+}
+
+.states-add {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.states-add input {
+  font: inherit;
+  font-size: 0.85em;
+  width: 14em;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--color-bullet-ring);
+  border-radius: 3px;
+  background: none;
+  color: var(--color-foreground);
+}
+
+.states-add input::placeholder {
+  color: var(--color-muted);
+}
+
+.help-setting .states-footer {
+  margin-top: 1rem;
+}
+
+.states-message {
+  color: var(--color-muted);
+}
+
+/* Settings > Archive: headings matching the search, one button each. */
+.archive-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.archive-hits button {
+  text-align: left;
+}
+
+/* Search: a hit inside an archived tree (issue #38). */
+.search-hit-archived {
+  margin-left: 0.5em;
+  color: var(--color-muted);
+  font-size: 0.85em;
 }

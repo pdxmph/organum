@@ -7,7 +7,7 @@ import type { Store } from '@/store/store'
 import { readPlainText } from './bodyText'
 import { caretInTable } from './tableCaret'
 import { getCaretOffset } from './caret'
-import { openHeading } from './editorActions'
+import { archive, openHeading } from './editorActions'
 import { writingAt } from '@/writing/mode'
 import {
   DEFAULT_LEADER,
@@ -16,6 +16,7 @@ import {
   eventKey,
   leaderProblem,
   onPage,
+  nextTodo,
   previousTodo,
   priorityDown,
   priorityUp,
@@ -371,6 +372,8 @@ export function rowAction(
     return i < 0 ? undefined : list[i + by]
   }
   switch (action) {
+    case 'todoForward':
+      return store.dispatch({ type: 'setTodo', id: node.id, todo: nextTodo(node.todo) }) !== null
     case 'todoBack':
       return store.dispatch({ type: 'setTodo', id: node.id, todo: previousTodo(node.todo) }) !== null
     case 'priorityUp':
@@ -422,6 +425,8 @@ export function rowAction(
     }
     case 'promote':
       return store.dispatch({ type: 'outdent', id: node.id }) !== null
+    case 'archiveTag':
+      return archive({ store, focus: { ...here } }, 'toggleArchiveTag')
     case 'demote':
       return store.dispatch({ type: 'indent', id: node.id }) !== null
     case 'widen':

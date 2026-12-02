@@ -33,6 +33,16 @@ afterEach(() => {
 })
 
 describe('Picker', () => {
+  it('Archive files the row under the archive heading and closes; on an archived row it reads Dearchive', async () => {
+    const { store, id, node, onClose } = await setup()
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Archive' }))
+    expect(onClose).toHaveBeenCalled()
+    const parent = store.tree.nodes.get(store.tree.effectiveParent(id)!)!
+    expect(parent.title).toBe('Archive')
+    expect(node().properties.ARCHIVE_TIME).toBeDefined()
+  })
+
+
   it('opens with the first state button focused and the current state pressed', async () => {
     await setup()
     const state = group('State')

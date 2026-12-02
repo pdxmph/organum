@@ -2,8 +2,28 @@ import { decodeTime, isValid, monotonicFactory } from 'ulidx'
 import { runCommand, type Command, type Focus, type Result } from '../model/commands'
 import type { LogEntry } from '../model/log'
 import { Tree } from '../model/tree'
-import type { NodeField, Op, Stamp, StoredNode } from '../model/types'
+import {
+  DEFAULT_TODO_STATES,
+  TODO_STATES_KEY,
+  asTodoStates,
+  sameStates,
+  setTodoStates,
+  todoStatesProblem,
+  type TodoStates,
+} from '../model/todoStates'
+import { wins, type NodeField, type Op, type Stamp, type StoredNode } from '../model/types'
 import { openDb, type Db, type PutOptions } from './db'
+
+/**
+ * A synced setting as this device holds it (issue #39): the value, its last-writer-wins stamp, and whether it waits
+ * to be sent. Kept in the meta store under `setting:<key>`.
+ */
+export type SettingRecord = { value: unknown; ts: number; op_id: string; dirty: boolean }
+
+/** A setting as the server answers with it. */
+export type RemoteSetting = { value: unknown; ts: number; op_id: string }
+
+const settingMeta = (key: string) => `setting:${key}`
 
 /** How long consecutive typing on one field collapses into a single op. */
 export const COALESCE_MS = 500
@@ -195,8 +215,15 @@ export class Store {
    * applied pulled ops.
    */
   localOpCount = 0
+  /**
+   * The TODO states (issue #39), mirrored into model/todoStates' registry. Replaced (never mutated) on change, so
+   * views that style by state select it to re-render.
+   */
+  todoStates: TodoStates = DEFAULT_TODO_STATES
 
   private db: Db | null = null
+  /** Synced settings by key (only `todo_states` so far). */
+  private settings = new Map<string, SettingRecord>()
   private reopen: () => Promise<Db | null> = openDb
   /** Batches not yet written, oldest first. A failed write leaves them here for the next attempt. */
   private unsent: Batch[] = []
@@ -240,6 +267,7 @@ export class Store {
         for (const op of held) if (op.kind === 'create' && store.tree.nodes.has(op.node_id)) store.held.set(op.node_id, op.op_id)
         store.idFloor = floorAfter(ids)
         store.deviceId = meta.device_id ?? ''
+        store.loadSettings(meta)
         if (!store.deviceId) {
           store.deviceId = store.newId()
           await db.setMeta('device_id', store.deviceId)
@@ -870,5 +898,85 @@ export class Store {
 
   private notify() {
     for (const fn of this.listeners) fn()
+  }
+
+  // --- Synced settings (issue #39) ---------------------------------------------------------------
+
+  private loadSettings(meta: Record<string, string>) {
+    const raw = meta[settingMeta(TODO_STATES_KEY)]
+    if (raw === undefined) return
+    try {
+      const rec = JSON.parse(raw) as SettingRecord
+      if (typeof rec.ts !== 'number' || typeof rec.op_id !== 'string') return
+      this.settings.set(TODO_STATES_KEY, rec)
+      this.useStates(rec.value)
+    } catch {
+      // A damaged record reads as never set.
+    }
+  }
+
+  /** Adopts `value` as the states when it is a valid set; anything else keeps the current ones. */
+  private useStates(value: unknown): boolean {
+    const s = asTodoStates(value)
+    if (!s || sameStates(s, this.todoStates)) return false
+    this.todoStates = s
+    setTodoStates(s)
+    return true
+  }
+
+  private persistSetting(key: string, rec: SettingRecord) {
+    this.settings.set(key, rec)
+    const db = this.db
+    if (db) void db.setMeta(settingMeta(key), JSON.stringify(rec)).catch(() => {})
+  }
+
+  /**
+   * Sets the TODO states here, stamped now; the sync sends them. Returns the reason when `s` isn't a valid set
+   * (nothing changes then), else null.
+   */
+  setStates(s: TodoStates): string | null {
+    const problem = todoStatesProblem(s)
+    if (problem) return problem
+    if (sameStates(s, this.todoStates)) return null
+    const prev = this.settings.get(TODO_STATES_KEY)
+    // Past the stamp it replaces, so a clock behind the last writer's still wins.
+    const ts = Math.max(Date.now(), (prev?.ts ?? 0) + 1)
+    this.persistSetting(TODO_STATES_KEY, { value: { active: [...s.active], closed: [...s.closed] }, ts, op_id: this.newId(), dirty: true })
+    this.useStates(s)
+    this.localOpCount++
+    this.notify()
+    return null
+  }
+
+  /** The setting waiting to be sent, or null. */
+  pendingSetting(key: string): SettingRecord | null {
+    const rec = this.settings.get(key)
+    return rec?.dirty ? rec : null
+  }
+
+  /**
+   * Takes a setting the server holds. `sent` is the op_id of the local record just sent, which the answer settles
+   * (it stops waiting to be sent). The remote value is adopted when its stamp wins; a local change made since the
+   * send stays pending.
+   */
+  adoptSetting(key: string, remote: RemoteSetting, sent?: string) {
+    if (key !== TODO_STATES_KEY) return
+    if (typeof remote?.ts !== 'number' || typeof remote.op_id !== 'string') return
+    let local = this.settings.get(key)
+    if (local && sent !== undefined && local.op_id === sent && local.dirty) {
+      local = { ...local, dirty: false }
+      this.persistSetting(key, local)
+    }
+    const stamp: Stamp = { ts: remote.ts, op_id: remote.op_id }
+    if (local && !wins(stamp, { ts: local.ts, op_id: local.op_id })) return
+    if (todoStatesProblem(remote.value) !== null) return
+    this.persistSetting(key, { value: remote.value, ts: remote.ts, op_id: remote.op_id, dirty: false })
+    if (this.useStates(remote.value)) this.notify()
+  }
+
+  /** Stops trying to send a setting the server refused (a bad value): it stays here as it is. */
+  dropPendingSetting(key: string, opId: string) {
+    const local = this.settings.get(key)
+    if (local && local.op_id === opId && local.dirty) this.persistSetting(key, { ...local, dirty: false })
   }
 }

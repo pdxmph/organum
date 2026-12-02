@@ -1,4 +1,5 @@
 import type { Priority, Todo } from '@/model/types'
+import { stepState } from '@/model/todoStates'
 
 /**
  * Emacs keys: org-mode's own bindings, prefix chords and all, for a row's title and body when
@@ -13,6 +14,7 @@ export type EKey = { key: string; ctrl?: boolean; alt?: boolean; shift?: boolean
 export type Chord = { key?: string; code: string; alt?: boolean; shift?: boolean; ctrl?: boolean; meta?: boolean }
 
 export type RowAction =
+  | 'todoForward'
   | 'todoBack'
   | 'priorityUp'
   | 'priorityDown'
@@ -32,6 +34,7 @@ export type RowAction =
   | 'documentStart'
   | 'documentEnd'
   | 'promote'
+  | 'archiveTag'
   | 'demote'
 
 export type TextOp = 'wordForward' | 'wordBackward' | 'killWord'
@@ -97,10 +100,14 @@ export const EMACS_BINDINGS: Binding[] = [
   b([M('ArrowDown')], opt('ArrowDown'), 'Move the row down'),
   b([Cc, C('x'), C('w')], opt('Backspace', true), 'Delete the row and its children (cut subtree)'),
   b([Cc, C('w')], opt('KeyK', true), 'Teleport the row (refile)'),
+  b([Cc, Cx, C('s')], opt('KeyA', true), 'Archive the subtree; on an archived one, dearchive'),
+  b([Cc, K('$', true)], opt('KeyA', true), null),
+  b([Cc, K('4', true)], opt('KeyA', true), null),
+  b([Cc, Cx, K('a')], row('archiveTag'), 'Toggle the ARCHIVE tag (archive in place)'),
 
   // Tasks
   b([Cc, C('t')], opt('KeyT'), 'Cycle TODO'),
-  b([K('ArrowRight', true)], opt('KeyT'), 'TODO state forward', 'title'),
+  b([K('ArrowRight', true)], row('todoForward'), 'TODO state forward', 'title'),
   b([K('ArrowLeft', true)], row('todoBack'), 'TODO state back', 'title'),
   b([K('ArrowUp', true)], row('priorityUp'), 'Priority up (none, B, A)', 'title'),
   b([K('ArrowDown', true)], row('priorityDown'), 'Priority down (none, B, C)', 'title'),
@@ -227,6 +234,9 @@ const LEADER_KEYS: LeaderKey[] = [
   L([K('m'), K('s'), K('k')], opt('ArrowUp'), 'Move up'),
   L([K('m'), K('s'), K('j')], opt('ArrowDown'), 'Move down'),
   L([K('m'), K('s'), K('d')], opt('Backspace', true), 'Delete the subtree'),
+  L([K('m'), K('s'), K('A', true)], opt('KeyA', true), 'Archive / dearchive the subtree'),
+  L([K('m'), K('s'), K('a')], row('archiveTag'), 'Toggle the ARCHIVE tag'),
+  L([K('m'), K('A', true)], opt('KeyA', true), 'Archive / dearchive the subtree'),
 
   L([K('f'), K('s')], chord('KeyS', { key: 's', meta: true }), 'Save'),
   L([K('f'), K('S', true)], chord('KeyS', { key: 's', meta: true, shift: true }), 'Save As'),
@@ -524,12 +534,10 @@ export function priorityDown(p: Priority | null): Priority | null {
 }
 
 /**
- * The TODO state back, the reverse of cycleTodo (none → TODO → DONE → none): none → DONE → TODO →
- * none. NEXT, WAITING and CANCELLED, which the cycle doesn't visit, go back to TODO.
+ * Org's S-<right>: the next TODO state in the configured order (issue #39), none → each active state →
+ * each closed state → none. A state no longer in the list goes to none.
  */
-export function previousTodo(t: Todo | null): Todo | null {
-  if (t === null) return 'DONE'
-  if (t === 'DONE') return 'TODO'
-  if (t === 'TODO') return null
-  return 'TODO'
-}
+export const nextTodo = (t: Todo | null): Todo | null => stepState(t, 1)
+
+/** Org's S-<left>: nextTodo backwards, none → the last closed state → … → the first active state → none. */
+export const previousTodo = (t: Todo | null): Todo | null => stepState(t, -1)

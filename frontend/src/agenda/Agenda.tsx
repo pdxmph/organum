@@ -21,6 +21,8 @@ export function Agenda({ view, tag }: { view: View; tag?: string }) {
   const store = useStoreContext()
   const navigate = useNavigate()
   const tree = useStore(store, (s) => s.tree)
+  // Which states are open decides what the views hold (issue #39).
+  const states = useStore(store, (s) => s.todoStates)
   const day = useToday()
   const pageRef = useViewFocus<HTMLElement>()
 
@@ -45,7 +47,9 @@ export function Agenda({ view, tag }: { view: View; tag?: string }) {
       seenDay.current = day
     }
     return agendaView(tree, day, seenAgenda.current)
-  }, [view, tag, tree, day])
+    // `states` is read through isActive's registry; listed so a change re-sections.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, tag, tree, day, states])
 
   /** As zoomIn does: navigate, then focus, so the outline places the caret once the row mounts. */
   const openRow = useCallback(

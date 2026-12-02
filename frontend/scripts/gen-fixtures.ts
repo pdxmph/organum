@@ -733,6 +733,16 @@ const AGENDA_CASES: Record<string, (h: ReturnType<typeof agendaOps>) => AgendaCa
   'agenda-sections-a-deleted-node-is-absent': ({ tree, del }) => ({
     ops: [...tree({ id: 'n', todo: 'TODO', scheduled: '2026-11-21 Sat' }), del('n', 5)],
   }),
+  'agenda-sections-a-task-in-an-archived-tree-is-absent': ({ tree }) => ({
+    ops: tree(
+      { id: 'p', tags: ['ARCHIVE'] },
+      { id: 'c', parent_id: 'p', todo: 'TODO', deadline: '2026-11-21 Sat' },
+      { id: 'q', properties: { ORGANON_ARCHIVE: 'target' } },
+      { id: 'd', parent_id: 'q', todo: 'TODO', scheduled: '2026-11-21 Sat' },
+      { id: 'e', todo: 'TODO', tags: ['ARCHIVE'], scheduled: '2026-11-21 Sat' },
+      { id: 'f', todo: 'NEXT', scheduled: '2026-11-21 Sat' },
+    ),
+  }),
   'agenda-sections-a-task-whose-parent-is-deleted-subtree-delete-is-absent': ({ tree, del }) => ({
     ops: [...tree({ id: 'p' }, { id: 'c', parent_id: 'p', todo: 'TODO', deadline: '2026-11-21 Sat' }), del('p', 5), del('c', 5)],
   }),

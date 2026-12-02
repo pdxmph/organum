@@ -39,6 +39,8 @@ type Props = {
 export const Row = memo(function Row({ node, depth, hasChildren, focused, focusedEntry, jumpHit, onFocus }: Props) {
   const store = useStoreContext()
   const drawerOpen = useStore(store, (s) => s.openDrawers.has(node.id))
+  // Selected so a change to the TODO states (issue #39) restyles the row; isDone reads the same set.
+  useStore(store, (s) => s.todoStates)
   const panelOpen = useStore(store, (s) => s.notesPanel === node.id)
   const hasNotes = node.log.some((e) => !e.deleted)
   const navigate = useNavigate()

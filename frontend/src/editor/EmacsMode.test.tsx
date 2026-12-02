@@ -81,8 +81,29 @@ describe('Emacs keys in a row', () => {
     expect(store.tree.nodes.get(A)!.collapsed).toBe(true)
     act(() => void fireEvent.keyDown(title(A), { key: 'ArrowUp', code: 'ArrowUp', shiftKey: true }))
     expect(store.tree.nodes.get(A)!.priority).toBe('B')
+    // From none, back through org's order: the last closed state (issue #39).
     act(() => void fireEvent.keyDown(title(A), { key: 'ArrowLeft', code: 'ArrowLeft', shiftKey: true }))
-    expect(store.tree.nodes.get(A)!.todo).toBe('DONE')
+    expect(store.tree.nodes.get(A)!.todo).toBe('CANCELLED')
+    act(() => void fireEvent.keyDown(title(A), { key: 'ArrowRight', code: 'ArrowRight', shiftKey: true }))
+    expect(store.tree.nodes.get(A)!.todo).toBeNull()
+    act(() => void fireEvent.keyDown(title(A), { key: 'ArrowRight', code: 'ArrowRight', shiftKey: true }))
+    expect(store.tree.nodes.get(A)!.todo).toBe('TODO')
+    act(() => void fireEvent.keyDown(title(A), { key: 'ArrowRight', code: 'ArrowRight', shiftKey: true }))
+    expect(store.tree.nodes.get(A)!.todo).toBe('NEXT')
+  })
+
+  it('C-c C-x a tags the row ARCHIVE in place; C-c C-x C-s archives it and the caret goes to the next row', async () => {
+    const { store, A, B, title } = await outline()
+    ctrl(title(A), 'c')
+    ctrl(title(A), 'x')
+    act(() => void fireEvent.keyDown(title(A), { key: 'a', code: 'KeyA' }))
+    expect(store.tree.nodes.get(A)!.tags).toEqual(['ARCHIVE'])
+    expect(store.tree.nodes.get(A)!.collapsed).toBe(true)
+    ctrl(title(A), 'c')
+    ctrl(title(A), 'x')
+    ctrl(title(A), 's')
+    expect(store.tree.nodes.get(store.tree.effectiveParent(A)!)!.title).toBe('Archive')
+    expect(store.focus).toMatchObject({ id: B, field: 'title' })
   })
 
   it('C-c C-n goes to the next heading; C-c C-u back up to the parent', async () => {

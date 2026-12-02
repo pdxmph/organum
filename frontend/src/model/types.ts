@@ -1,6 +1,7 @@
 import type { StoredLogEntry } from './log'
 
-export type Todo = 'TODO' | 'NEXT' | 'WAITING' | 'DONE' | 'CANCELLED'
+/** A TODO keyword: one of the configured states (model/todoStates.ts), or one a synced node still carries. */
+export type Todo = string
 export type Priority = 'A' | 'B' | 'C'
 
 export type Node = {
@@ -80,15 +81,6 @@ export function newNode(partial: Partial<Node> & { id: string }): Node {
   }
 }
 
-export const TODO_STATES: readonly Todo[] = ['TODO', 'NEXT', 'WAITING', 'DONE', 'CANCELLED']
-export const ACTIVE_STATES: readonly Todo[] = ['TODO', 'NEXT', 'WAITING']
-export const DONE_STATES: readonly Todo[] = ['DONE', 'CANCELLED']
 export const PRIORITIES: readonly Priority[] = ['A', 'B', 'C']
 
-export function isActive(todo: Todo | null): boolean {
-  return todo !== null && ACTIVE_STATES.includes(todo)
-}
-
-export function isDone(todo: Todo | null): boolean {
-  return todo !== null && DONE_STATES.includes(todo)
-}
+export { isActive, isDone } from './todoStates'

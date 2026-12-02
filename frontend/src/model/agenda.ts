@@ -1,3 +1,4 @@
+import { ARCHIVE_TAG, isArchived } from './archive'
 import { shownText } from './markup'
 import { addDays, daysBetween, parseOrgTimestamp } from './orgDate'
 import type { Tree } from './tree'
@@ -83,7 +84,7 @@ export function agendaSections(tree: Tree, today: string, days = 7): AgendaSecti
   }
 
   for (const node of tree.nodes.values()) {
-    if (!isActive(node.todo) || !isLive(tree, node.id)) continue
+    if (!isActive(node.todo) || !isLive(tree, node.id) || isArchived(tree, node.id)) continue
     for (const kind of KINDS) {
       const raw = node[kind]
       if (raw === null) continue
@@ -110,12 +111,12 @@ export function agendaSections(tree: Tree, today: string, days = 7): AgendaSecti
  * their state (the Open view's rows cycled out of active since it mounted).
  */
 export function openGroups(tree: Tree, keep?: ReadonlySet<string>): OpenGroup[] {
-  return groupByHead(tree, (node) => isActive(node.todo) || keep?.has(node.id) === true)
+  return groupByHead(tree, (node) => (isActive(node.todo) && !isArchived(tree, node.id)) || keep?.has(node.id) === true)
 }
 
-/** Live nodes carrying the tag, task or not, grouped as the Open view groups. */
+/** Live nodes carrying the tag, task or not, grouped as the Open view groups; archived trees only on /tag/ARCHIVE. */
 export function tagGroups(tree: Tree, tag: string): OpenGroup[] {
-  return groupByHead(tree, (node) => node.tags.includes(tag))
+  return groupByHead(tree, (node) => node.tags.includes(tag) && (tag === ARCHIVE_TAG || !isArchived(tree, node.id)))
 }
 
 /** Live nodes the predicate admits, grouped by top-level ancestor in outline order. */

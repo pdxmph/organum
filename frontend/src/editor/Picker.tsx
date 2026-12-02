@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { parseOrgTimestamp, setDatePart } from '@/model/orgDate'
-import { PRIORITIES, TODO_STATES, type Node } from '@/model/types'
+import { allStates } from '@/model/todoStates'
+import { PRIORITIES, type Node } from '@/model/types'
 import { useStore, useStoreContext } from '@/store/useStore'
+import { wasArchived } from '@/model/archive'
 import { useCoarsePointer } from './coarsePointer'
+import { archive } from './editorActions'
 import { parseTags } from './tags'
 
 /** Space kept between the popover and the row, and between it and the viewport's edges, in px. */
@@ -19,6 +22,7 @@ type Props = { nodeId: string; onClose: () => void }
 export function Picker({ nodeId, onClose }: Props) {
   const store = useStoreContext()
   const node = useStore(store, (s) => s.tree.nodes.get(nodeId))
+  const states = useStore(store, (s) => s.todoStates)
   const coarse = useCoarsePointer()
   // The mobile toolbar shows while a row is focused, and it already clears the home indicator.
   const overToolbar = useStore(store, (s) => s.focus !== null)
@@ -69,7 +73,8 @@ export function Picker({ nodeId, onClose }: Props) {
       onKeyDown={onKeyDown}
     >
       <div role="group" aria-label="State" className="picker-buttons">
-        {[null, ...TODO_STATES].map((todo) => (
+        {/* A state no longer in the list still shows while the node carries it. */}
+        {[null, ...allStates(states), ...(node.todo !== null && !allStates(states).includes(node.todo) ? [node.todo] : [])].map((todo) => (
           <button
             key={todo ?? 'none'}
             type="button"
@@ -99,6 +104,16 @@ export function Picker({ nodeId, onClose }: Props) {
       <DateField node={node} field="scheduled" label="Scheduled" />
       <DateField node={node} field="deadline" label="Deadline" />
       <div className="picker-footer">
+        <button
+          type="button"
+          className="picker-archive"
+          onClick={() => {
+            onClose()
+            archive({ store, focus: { id: node.id, field: 'title', offset: 0 } })
+          }}
+        >
+          {wasArchived(node) ? 'Dearchive' : 'Archive'}
+        </button>
         <button type="button" className="picker-done" onClick={onClose}>
           Done
         </button>

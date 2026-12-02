@@ -5,9 +5,11 @@ import { useDensity } from '@/density'
 import { THEMES, useTheme, type Theme } from '@/theme'
 import { FAMILIES, ROLES, SIZES, isDefault, useTypography, type Family } from '@/typography'
 import { OrgData } from '@/help/OrgData'
-import { STANDALONE, chooseBackend, currentBackend, type Backend } from '@/store/backend'
+import { Storage } from './Storage'
 import { leaderNotation, setKeyBindings, setWhichKey, useKeyBindings, useLeader, useWhichKeySetting, type KeyBindings } from '@/editor/emacsMode'
+import { ArchiveSetting } from './ArchiveSetting'
 import { LeaderField } from './LeaderField'
+import { StatesSettings } from './StatesSettings'
 import { LINE_SPACINGS, WIDTHS, useWritingLayout, type WritingWidth } from '@/writing/layout'
 import { useViewFocus } from '@/viewFocus'
 import { START_VIEWS, setStartView, useStartView, type StartView } from '@/startView'
@@ -58,7 +60,10 @@ export function Settings({ onClose }: { onClose: () => void }) {
           Close
         </button>
       </header>
-      <p className="help-note">Settings are kept on this device. <kbd>{keyLabel('Opt+,')}</kbd> opens and closes this page.</p>
+      <p className="help-note">
+        Settings are kept on this device, except States, which go with the outline. <kbd>{keyLabel('Opt+,')}</kbd> opens and
+        closes this page.
+      </p>
       <section className="help-setting">
         <h2>Metadata</h2>
         <p>
@@ -71,6 +76,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <kbd>{keyLabel('Opt+M')}</kbd> flips it.
         </p>
       </section>
+      <StatesSettings />
       <section className="help-setting">
         <h2>Theme</h2>
         <p>
@@ -194,28 +200,11 @@ export function Settings({ onClose }: { onClose: () => void }) {
       </section>
       <section className="help-setting">
         <h2>Storage</h2>
-        {STANDALONE ? (
-          <p>
-            Your outline lives in this browser only, with nothing on a server. Export a .org file now and then (below): clearing
-            this site's data in the browser deletes the outline.
-          </p>
-        ) : (
-          <p>
-            <select
-              aria-label="Storage"
-              value={currentBackend()}
-              onChange={(e) => {
-                chooseBackend(e.target.value as Backend)
-                window.location.reload()
-              }}
-            >
-              <option value="server">Organon server (sync)</option>
-              <option value="local">This browser only</option>
-            </select>{' '}
-            Each keeps its own outline; switching reloads the app and never copies one into the other. Move an outline across
-            with Export and Import below.
-          </p>
-        )}
+        <Storage />
+      </section>
+      <section className="help-setting">
+        <h2>Archive</h2>
+        <ArchiveSetting />
       </section>
       <section className="help-setting">
         <h2>Data</h2>

@@ -1,5 +1,6 @@
 import { unescapeBodyLine } from './orgExport'
-import { PRIORITIES, TODO_STATES, type Priority, type Todo } from './types'
+import { allStates, mergeStates, todoStates, todoStatesFromLines, type TodoStates } from './todoStates'
+import { PRIORITIES, type Priority, type Todo } from './types'
 
 /** One headline's section, as import reads it. */
 export type OrgHeadline = {
@@ -23,10 +24,13 @@ export type OrgHeadline = {
   body: string
 }
 
-export type OrgDoc = { preamble: string; headlines: OrgHeadline[] }
+/**
+ * `todoStates`: what the file's `#+TODO:` lines declare, or null when it has none. Headlines are read with the
+ * app's states plus those.
+ */
+export type OrgDoc = { preamble: string; headlines: OrgHeadline[]; todoStates: TodoStates | null }
 
 const HEADLINE = /^(\*+)(?:[ \t]+(.*))?$/
-const KEYWORD = new RegExp(`^(${TODO_STATES.join('|')})(?:[ \\t]+|$)`)
 const PRIORITY = new RegExp(`^\\[#(${PRIORITIES.join('|')})\\](?:[ \\t]+|$)`)
 const TAGS = /(?:^|[ \t]+)(:(?:[^\s:]+:)+)[ \t]*$/
 const PLANNING_TOKEN = /(DEADLINE|SCHEDULED):[ \t]*<([^>]*)>|CLOSED:[ \t]*\[([^\]]*)\]/g
@@ -56,8 +60,19 @@ function drawerEnd(lines: string[], start: number): number {
   return -1
 }
 
-/** Reads an org file: the text before the first headline, then each headline's section. */
-export function parseOrg(text: string): OrgDoc {
+const escapeRe = (w: string) => w.replace(/[-\\^$*+?.()|[\]{}]/g, '\\$&')
+
+/** The headline keyword pattern for a set of states, longest first so a prefix never wins. */
+function keywordRe(states: TodoStates): RegExp {
+  const words = allStates(states).sort((a, b) => b.length - a.length).map(escapeRe)
+  return new RegExp(`^(${words.join('|')})(?:[ \\t]+|$)`)
+}
+
+/**
+ * Reads an org file: the text before the first headline, then each headline's section. Keywords are `states` (the
+ * app's, by default) plus any the file's own `#+TODO:` lines name.
+ */
+export function parseOrg(text: string, states: TodoStates = todoStates()): OrgDoc {
   const lines = text.replace(/\r\n?/g, '\n').split('\n')
   const starts: number[] = []
   lines.forEach((l, i) => {
@@ -65,18 +80,20 @@ export function parseOrg(text: string): OrgDoc {
   })
   const pre = trimTrailingBlank(lines.slice(0, starts[0] ?? lines.length))
   while (pre.length > 0 && isBlank(pre[0])) pre.shift()
-  const headlines = starts.map((s, k) => section(lines[s], lines.slice(s + 1, starts[k + 1] ?? lines.length)))
-  return { preamble: pre.join('\n'), headlines }
+  const declared = todoStatesFromLines(pre)
+  const keyword = keywordRe(declared ? mergeStates(states, declared).states : states)
+  const headlines = starts.map((s, k) => section(lines[s], lines.slice(s + 1, starts[k + 1] ?? lines.length), keyword))
+  return { preamble: pre.join('\n'), headlines, todoStates: declared }
 }
 
-function section(headline: string, rest: string[]): OrgHeadline {
+function section(headline: string, rest: string[], keyword: RegExp): OrgHeadline {
   const m = HEADLINE.exec(headline)!
   const h: OrgHeadline = {
     depth: m[1].length - 1, todo: null, priority: null, title: '', tags: [],
     scheduled: null, deadline: null, closed: null, id: null, properties: {}, notes: [], body: '',
   }
   let title = (m[2] ?? '').trim()
-  const kw = KEYWORD.exec(title)
+  const kw = keyword.exec(title)
   if (kw) {
     h.todo = kw[1] as Todo
     title = title.slice(kw[0].length)

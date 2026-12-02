@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import type { Focus } from '@/model/commands'
-import type { Store } from '@/store/store'
+import { focusAfterMove } from '@/editor/editorActions'
 import { useStore, useStoreContext } from '@/store/useStore'
 import { shownCrumb, teleportTargets, type TeleportTarget } from './search'
 import { Highlight } from './SearchPalette'
@@ -9,21 +8,6 @@ type Props = { id: string; onClose: () => void }
 
 /** The node id a target stands for; null is the top level. */
 const targetId = (t: TeleportTarget) => t.node?.id ?? null
-
-/**
- * Where the caret goes once the row (with its subtree) has left its place in
- * the view: the row after it, else the row before, else nowhere. Read from
- * the view's rows before the move; the zoom never changes.
- */
-function focusAfterMove(store: Store, id: string): Focus | null | undefined {
-  const rows = store.tree.visibleRows(store.zoomId)
-  const at = rows.findIndex((r) => r.node.id === id)
-  // Not a row of this view: leave the focus alone.
-  if (at < 0) return undefined
-  const moving = new Set(store.tree.subtreeIds(id))
-  const next = rows.slice(at + 1).find((r) => !moving.has(r.node.id)) ?? rows[at - 1]
-  return next ? { id: next.node.id, field: 'title', offset: 0 } : null
-}
 
 /**
  * The teleport palette (Opt+Shift+K): fuzzy over headings, "Top level" too,

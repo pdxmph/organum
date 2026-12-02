@@ -1,9 +1,11 @@
+import { ARCHIVE_TAG, archiveProps, archiveTarget, isArchived, isTarget, restoreParent, TARGET_PROP, TARGET_VALUE, wasArchived, withoutArchiveProps } from './archive'
 import { liveLog, type LogEntry } from './log'
 import { logStamp } from './orgDate'
 import { importOrg } from './orgImport'
 import { between, first } from './rank'
 import type { Tree } from './tree'
-import { isDone, newNode, type Node, type NodeField, type Op, type Priority, type Todo } from './types'
+import { cycleState, isDone, todoStates, type TodoStates } from './todoStates'
+import { newNode, type Node, type NodeField, type Op, type Priority, type Todo } from './types'
 
 /** A user intent. Each one turns into ops plus the ops that undo them. */
 export type Command =
@@ -27,6 +29,16 @@ export type Command =
   | { type: 'addLogEntry'; id: string; entryId: string; text?: string }
   | { type: 'setLogText'; id: string; entryId: string; text: string }
   | { type: 'deleteLogEntry'; id: string; entryId: string }
+  /** Archive (issue #38, archive.ts): file the subtree under the archive target, stamped as org stamps it. */
+  | { type: 'archiveSubtree'; id: string }
+  /** Puts an archived subtree back where it came from, or removes an in-place ARCHIVE tag. */
+  | { type: 'unarchive'; id: string }
+  /** Dearchives a node that was archived (it has ARCHIVE_TIME), archives any other: the one key. */
+  | { type: 'archiveOrRestore'; id: string }
+  /** Org's in-place archive: adds (and folds) or removes the ARCHIVE tag. */
+  | { type: 'toggleArchiveTag'; id: string }
+  /** Makes the node the archive target (tagging it ARCHIVE), taking the property off any other. */
+  | { type: 'setArchiveTarget'; id: string }
   /** Reads an org file into the tree (orgImport.ts): one batch of ordinary ops, one undo step. */
   | { type: 'importOrg'; text: string }
   | {
@@ -54,6 +66,8 @@ export type CommandContext = {
   zoomId: string | null
   /** IANA zone for local clock times such as `closed`; absent = the device's own clock (the app). */
   timeZone?: string
+  /** The TODO states (issue #39); absent = the app's current ones (model/todoStates). The MCP passes the user's. */
+  states?: TodoStates
 }
 
 /**
@@ -181,23 +195,22 @@ function siblingsOf(tree: Tree, node: Node): { sibs: Node[]; i: number } {
  * one stamps it with now (local date and HH:MM); leaving done clears it;
  * done to done (DONE -> CANCELLED) and active to active leave it alone.
  */
-export function closedFor(prev: Todo | null, next: Todo | null, now: number, timeZone?: string): { write: boolean; value: string | null } {
+export function closedFor(
+  prev: Todo | null,
+  next: Todo | null,
+  now: number,
+  timeZone?: string,
+  states: TodoStates = todoStates(),
+): { write: boolean; value: string | null } {
   // `closed` is written bare, without the inactive stamp's brackets.
-  if (isDone(next) && !isDone(prev)) return { write: true, value: logStamp(now, timeZone).slice(1, -1) }
-  if (isDone(prev) && !isDone(next)) return { write: true, value: null }
+  if (isDone(next, states) && !isDone(prev, states)) return { write: true, value: logStamp(now, timeZone).slice(1, -1) }
+  if (isDone(prev, states) && !isDone(next, states)) return { write: true, value: null }
   return { write: false, value: null }
 }
 
 /** An entry as an op carries it: no stamp. */
 function wire(e: LogEntry): LogEntry {
   return { id: e.id, at: e.at, text: e.text, deleted: e.deleted }
-}
-
-/** The todo cycle: none -> TODO -> DONE -> none; any other state goes to none. */
-function nextTodo(todo: Todo | null): Todo | null {
-  if (todo === null) return 'TODO'
-  if (todo === 'TODO') return 'DONE'
-  return null
 }
 
 function sameValue(a: unknown, b: unknown): boolean {
@@ -343,10 +356,10 @@ export function runCommand(tree: Tree, cmd: Command, ctx: CommandContext): Resul
     case 'cycleTodo': {
       const node = live(cmd.id)
       if (!node) return null
-      const todo = cmd.type === 'setTodo' ? cmd.todo : nextTodo(node.todo)
+      const todo = cmd.type === 'setTodo' ? cmd.todo : cycleState(node.todo, ctx.states)
       if (node.todo === todo) return null
       b.set(node.id, 'todo', todo)
-      const closed = closedFor(node.todo, todo, ctx.now(), ctx.timeZone)
+      const closed = closedFor(node.todo, todo, ctx.now(), ctx.timeZone, ctx.states)
       if (closed.write && node.closed !== closed.value) b.set(node.id, 'closed', closed.value)
       return b.result()
     }
@@ -359,8 +372,81 @@ export function runCommand(tree: Tree, cmd: Command, ctx: CommandContext): Resul
       return b.result()
     }
 
+    case 'archiveOrRestore': {
+      const node = live(cmd.id)
+      if (!node) return null
+      return runCommand(tree, { type: wasArchived(node) ? 'unarchive' : 'archiveSubtree', id: node.id }, ctx)
+    }
+
+    case 'archiveSubtree': {
+      const node = live(cmd.id)
+      if (!node || isTarget(node)) return null
+      let target = archiveTarget(tree)
+      if (target && tree.subtreeIds(node.id).includes(target.id)) return null
+      if (wasArchived(node) && target && isArchived(tree, node.id)) return null
+      const props = { ...node.properties, ...archiveProps(tree, node, logStamp(ctx.now(), ctx.timeZone).slice(1, -1)) }
+      let targetId: string
+      if (target) {
+        targetId = target.id
+        b.move(node.id, targetId, rankAtEnd(tree, targetId))
+      } else {
+        targetId = b.create({
+          parent_id: null, rank: rankAtEnd(tree, null), title: 'Archive', tags: [ARCHIVE_TAG],
+          properties: { [TARGET_PROP]: TARGET_VALUE }, collapsed: true,
+        })
+        b.set(node.id, 'parent_id', targetId)
+        b.set(node.id, 'rank', first())
+      }
+      b.set(node.id, 'properties', props)
+      if (!node.collapsed && tree.children(node.id).length) b.set(node.id, 'collapsed', true)
+      return b.result()
+    }
+
+    case 'unarchive': {
+      const node = live(cmd.id)
+      if (!node) return null
+      if (!wasArchived(node)) {
+        if (!node.tags.includes(ARCHIVE_TAG)) return null
+        b.set(node.id, 'tags', node.tags.filter((t) => t !== ARCHIVE_TAG))
+        return b.result()
+      }
+      const parentId = restoreParent(tree, node)
+      b.move(node.id, parentId, rankAtEnd(tree, parentId))
+      b.set(node.id, 'properties', withoutArchiveProps(node.properties))
+      if (node.tags.includes(ARCHIVE_TAG)) b.set(node.id, 'tags', node.tags.filter((t) => t !== ARCHIVE_TAG))
+      const parent = parentId === null ? null : tree.nodes.get(parentId)!
+      if (parent?.collapsed) b.set(parent.id, 'collapsed', false)
+      return b.result()
+    }
+
+    case 'toggleArchiveTag': {
+      const node = live(cmd.id)
+      if (!node) return null
+      if (node.tags.includes(ARCHIVE_TAG)) {
+        b.set(node.id, 'tags', node.tags.filter((t) => t !== ARCHIVE_TAG))
+      } else {
+        b.set(node.id, 'tags', [...node.tags, ARCHIVE_TAG])
+        if (!node.collapsed && tree.children(node.id).length) b.set(node.id, 'collapsed', true)
+      }
+      return b.result()
+    }
+
+    case 'setArchiveTarget': {
+      const node = live(cmd.id)
+      if (!node || isTarget(node)) return null
+      for (const n of tree.nodes.values()) {
+        if (n.id !== node.id && n.deleted_at === null && isTarget(n)) {
+          const { [TARGET_PROP]: _drop, ...rest } = n.properties
+          b.set(n.id, 'properties', rest)
+        }
+      }
+      b.set(node.id, 'properties', { ...node.properties, [TARGET_PROP]: TARGET_VALUE })
+      if (!node.tags.includes(ARCHIVE_TAG)) b.set(node.id, 'tags', [...node.tags, ARCHIVE_TAG])
+      return b.result()
+    }
+
     case 'importOrg': {
-      importOrg(b, tree, cmd.text, ctx.newId)
+      importOrg(b, tree, cmd.text, ctx.newId, ctx.states)
       return b.ops.length > 0 ? b.result() : null
     }
 
