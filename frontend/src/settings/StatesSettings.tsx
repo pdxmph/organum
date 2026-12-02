@@ -125,7 +125,7 @@ export function StatesSettings() {
           onAdd={(w) => add(name, w)}
         />
       ))}
-      <p>
+      <p className="states-footer">
         <button type="button" onClick={reset} disabled={sameStates(states, DEFAULT_TODO_STATES)}>
           Reset states
         </button>{' '}
@@ -196,7 +196,7 @@ function StateList({ name, title, about, words, states, onRemove, onMove, onSwit
           spellCheck={false}
           maxLength={24}
           onChange={(e) => setDraft(e.target.value.toUpperCase().replace(/\s/g, ''))}
-        />{' '}
+        />
         <button type="submit">Add</button>
       </form>
     </div>

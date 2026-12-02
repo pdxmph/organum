@@ -2084,44 +2084,68 @@ button.md-heading-link {
   color: var(--color-muted);
 }
 
-/* Settings > States (issue #39): each keyword a chip with its controls; an add field under each list. */
+/* Settings > States (issue #39): one grid for each list, so every chip is as wide as the widest and the
+   controls line up in columns whatever the words; an add field under each list. */
+.states-list h3 {
+  margin: 1rem 0 0.1rem;
+  font-size: 1em;
+  font-weight: 600;
+}
+
 .states-list ul {
+  display: grid;
+  grid-template-columns: max-content repeat(4, max-content);
+  column-gap: 0.35rem;
+  row-gap: 0.35rem;
+  align-items: center;
   list-style: none;
-  margin: 0.25rem 0 0.5rem;
+  margin: 0.5rem 0 0.6rem;
   padding: 0;
 }
 
 .states-item {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.15rem 0;
+  display: contents;
 }
 
 .states-item .chip {
   cursor: default;
-  margin: 0 0.5rem 0 0;
-  min-width: 6em;
+  justify-self: stretch;
+  margin: 0 0.4rem 0 0;
   text-align: center;
 }
 
-.states-icon {
-  min-width: 2rem;
-  padding: 0 0.4rem;
+.help-setting .states-item button {
+  font-size: 0.8em;
+  padding: 0.1rem 0.5rem;
 }
 
-.states-remove {
-  font-size: 1.1em;
-  line-height: 1;
+.help-setting .states-icon {
+  min-width: 1.9rem;
 }
 
-.states-switch {
-  font-size: 0.85em;
+.states-add {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .states-add input {
-  text-transform: uppercase;
-  width: 12em;
+  font: inherit;
+  font-size: 0.85em;
+  width: 14em;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--color-bullet-ring);
+  border-radius: 3px;
+  background: none;
+  color: var(--color-foreground);
+}
+
+.states-add input::placeholder {
+  color: var(--color-muted);
+}
+
+.help-setting .states-footer {
+  margin-top: 1rem;
 }
 
 .states-message {
