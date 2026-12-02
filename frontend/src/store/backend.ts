@@ -3,9 +3,10 @@ import { HAS_SERVER } from '@/server/flag'
 /**
  * Where the outline lives (standalone mode, issue #3; the Mac's Backend): `server` syncs with an
  * Organon Worker, `local` keeps it in this browser only, with org import and export to get it in
- * and out. Each has its own IndexedDB database, so switching can never push one into the other.
+ * and out, and `icloud` syncs with the Apple apps through the person's own iCloud (CloudKit JS,
+ * organon-apple#76). Each has its own IndexedDB database, so switching can never push one into the other.
  */
-export type Backend = 'server' | 'local'
+export type Backend = 'server' | 'local' | 'icloud'
 
 const KEY = 'organon:backend'
 
@@ -15,8 +16,12 @@ const KEY = 'organon:backend'
  */
 export const STANDALONE = import.meta.env.VITE_STANDALONE === '1' || !HAS_SERVER
 
-/** The backend this device uses: the standalone build is always local; the hosted one is what was chosen, else the server. */
+/**
+ * The backend this device uses: iCloud when it was chosen, in either build (it needs no server);
+ * otherwise the standalone build is local, and the hosted one is what was chosen, else the server.
+ */
 export function resolveBackend(stored: string | null, standalone = STANDALONE): Backend {
+  if (stored === 'icloud') return 'icloud'
   if (standalone) return 'local'
   return stored === 'local' ? 'local' : 'server'
 }
@@ -32,7 +37,7 @@ export function readBackend(): Backend {
 /** Chooses the backend for the next launch (the app reloads to switch). */
 export function chooseBackend(b: Backend) {
   try {
-    if (b === 'server') localStorage.removeItem(KEY)
+    if (b === (STANDALONE ? 'local' : 'server')) localStorage.removeItem(KEY)
     else localStorage.setItem(KEY, b)
   } catch {
     // No storage: nothing to switch.
@@ -45,7 +50,7 @@ export const currentBackend = () => current
 export const setCurrentBackend = (b: Backend) => void (current = b)
 
 /** The IndexedDB database a backend keeps its outline in. */
-export const databaseName = (b: Backend) => (b === 'local' ? 'organon-local' : 'organon')
+export const databaseName = (b: Backend) => (b === 'local' ? 'organon-local' : b === 'icloud' ? 'organon-icloud' : 'organon')
 
 // --- The export reminder (local only) -----------------------------------------------------------
 

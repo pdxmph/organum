@@ -22,6 +22,7 @@ import {
   popNotes,
   redo,
   teleport,
+  archive,
   toggleNotes,
   undo,
   zoomIn,
@@ -301,6 +302,8 @@ function run(action: NonNullable<KeyAction>, { store, navigate, node, focus, el 
         return void openPicker(ctx)
       case 'teleport':
         return void teleport(ctx)
+      case 'archive':
+        return void archive(ctx)
       case 'addNote':
         return void addNote(ctx)
       case 'toggleNotes':

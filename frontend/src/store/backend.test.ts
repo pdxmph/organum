@@ -16,9 +16,15 @@ describe('backend', () => {
     expect(resolveBackend('local', false)).toBe('local')
   })
 
+  it('iCloud, once chosen, holds in either build', () => {
+    expect(resolveBackend('icloud', true)).toBe('icloud')
+    expect(resolveBackend('icloud', false)).toBe('icloud')
+  })
+
   it('each backend has its own database, the server keeping the one every device has today', () => {
     expect(databaseName('server')).toBe('organon')
     expect(databaseName('local')).toBe('organon-local')
+    expect(databaseName('icloud')).toBe('organon-icloud')
   })
 
   it('reminds only with edits since an export more than a week old', () => {

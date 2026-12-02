@@ -3,7 +3,9 @@ import { parseOrgTimestamp, setDatePart } from '@/model/orgDate'
 import { allStates } from '@/model/todoStates'
 import { PRIORITIES, type Node } from '@/model/types'
 import { useStore, useStoreContext } from '@/store/useStore'
+import { wasArchived } from '@/model/archive'
 import { useCoarsePointer } from './coarsePointer'
+import { archive } from './editorActions'
 import { parseTags } from './tags'
 
 /** Space kept between the popover and the row, and between it and the viewport's edges, in px. */
@@ -102,6 +104,16 @@ export function Picker({ nodeId, onClose }: Props) {
       <DateField node={node} field="scheduled" label="Scheduled" />
       <DateField node={node} field="deadline" label="Deadline" />
       <div className="picker-footer">
+        <button
+          type="button"
+          className="picker-archive"
+          onClick={() => {
+            onClose()
+            archive({ store, focus: { id: node.id, field: 'title', offset: 0 } })
+          }}
+        >
+          {wasArchived(node) ? 'Dearchive' : 'Archive'}
+        </button>
         <button type="button" className="picker-done" onClick={onClose}>
           Done
         </button>

@@ -1,3 +1,4 @@
+import { ARCHIVE_TAG, archiveProps, archiveTarget, isArchived, isTarget, restoreParent, TARGET_PROP, TARGET_VALUE, wasArchived, withoutArchiveProps } from './archive'
 import { liveLog, type LogEntry } from './log'
 import { logStamp } from './orgDate'
 import { importOrg } from './orgImport'
@@ -28,6 +29,16 @@ export type Command =
   | { type: 'addLogEntry'; id: string; entryId: string; text?: string }
   | { type: 'setLogText'; id: string; entryId: string; text: string }
   | { type: 'deleteLogEntry'; id: string; entryId: string }
+  /** Archive (issue #38, archive.ts): file the subtree under the archive target, stamped as org stamps it. */
+  | { type: 'archiveSubtree'; id: string }
+  /** Puts an archived subtree back where it came from, or removes an in-place ARCHIVE tag. */
+  | { type: 'unarchive'; id: string }
+  /** Dearchives a node that was archived (it has ARCHIVE_TIME), archives any other: the one key. */
+  | { type: 'archiveOrRestore'; id: string }
+  /** Org's in-place archive: adds (and folds) or removes the ARCHIVE tag. */
+  | { type: 'toggleArchiveTag'; id: string }
+  /** Makes the node the archive target (tagging it ARCHIVE), taking the property off any other. */
+  | { type: 'setArchiveTarget'; id: string }
   /** Reads an org file into the tree (orgImport.ts): one batch of ordinary ops, one undo step. */
   | { type: 'importOrg'; text: string }
   | {
@@ -358,6 +369,79 @@ export function runCommand(tree: Tree, cmd: Command, ctx: CommandContext): Resul
       if (!node) return null
       if (sameValue(node[cmd.field], cmd.value)) return null
       b.set(node.id, cmd.field, cmd.value)
+      return b.result()
+    }
+
+    case 'archiveOrRestore': {
+      const node = live(cmd.id)
+      if (!node) return null
+      return runCommand(tree, { type: wasArchived(node) ? 'unarchive' : 'archiveSubtree', id: node.id }, ctx)
+    }
+
+    case 'archiveSubtree': {
+      const node = live(cmd.id)
+      if (!node || isTarget(node)) return null
+      let target = archiveTarget(tree)
+      if (target && tree.subtreeIds(node.id).includes(target.id)) return null
+      if (wasArchived(node) && target && isArchived(tree, node.id)) return null
+      const props = { ...node.properties, ...archiveProps(tree, node, logStamp(ctx.now(), ctx.timeZone).slice(1, -1)) }
+      let targetId: string
+      if (target) {
+        targetId = target.id
+        b.move(node.id, targetId, rankAtEnd(tree, targetId))
+      } else {
+        targetId = b.create({
+          parent_id: null, rank: rankAtEnd(tree, null), title: 'Archive', tags: [ARCHIVE_TAG],
+          properties: { [TARGET_PROP]: TARGET_VALUE }, collapsed: true,
+        })
+        b.set(node.id, 'parent_id', targetId)
+        b.set(node.id, 'rank', first())
+      }
+      b.set(node.id, 'properties', props)
+      if (!node.collapsed && tree.children(node.id).length) b.set(node.id, 'collapsed', true)
+      return b.result()
+    }
+
+    case 'unarchive': {
+      const node = live(cmd.id)
+      if (!node) return null
+      if (!wasArchived(node)) {
+        if (!node.tags.includes(ARCHIVE_TAG)) return null
+        b.set(node.id, 'tags', node.tags.filter((t) => t !== ARCHIVE_TAG))
+        return b.result()
+      }
+      const parentId = restoreParent(tree, node)
+      b.move(node.id, parentId, rankAtEnd(tree, parentId))
+      b.set(node.id, 'properties', withoutArchiveProps(node.properties))
+      if (node.tags.includes(ARCHIVE_TAG)) b.set(node.id, 'tags', node.tags.filter((t) => t !== ARCHIVE_TAG))
+      const parent = parentId === null ? null : tree.nodes.get(parentId)!
+      if (parent?.collapsed) b.set(parent.id, 'collapsed', false)
+      return b.result()
+    }
+
+    case 'toggleArchiveTag': {
+      const node = live(cmd.id)
+      if (!node) return null
+      if (node.tags.includes(ARCHIVE_TAG)) {
+        b.set(node.id, 'tags', node.tags.filter((t) => t !== ARCHIVE_TAG))
+      } else {
+        b.set(node.id, 'tags', [...node.tags, ARCHIVE_TAG])
+        if (!node.collapsed && tree.children(node.id).length) b.set(node.id, 'collapsed', true)
+      }
+      return b.result()
+    }
+
+    case 'setArchiveTarget': {
+      const node = live(cmd.id)
+      if (!node || isTarget(node)) return null
+      for (const n of tree.nodes.values()) {
+        if (n.id !== node.id && n.deleted_at === null && isTarget(n)) {
+          const { [TARGET_PROP]: _drop, ...rest } = n.properties
+          b.set(n.id, 'properties', rest)
+        }
+      }
+      b.set(node.id, 'properties', { ...node.properties, [TARGET_PROP]: TARGET_VALUE })
+      if (!node.tags.includes(ARCHIVE_TAG)) b.set(node.id, 'tags', [...node.tags, ARCHIVE_TAG])
       return b.result()
     }
 

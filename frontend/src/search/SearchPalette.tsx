@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { isArchived } from '@/model/archive'
 import { useStore, useStoreContext } from '@/store/useStore'
 import { openHeading } from '@/editor/editorActions'
 import { chipClass } from '@/editor/StateChip'
@@ -142,6 +143,7 @@ export function SearchPalette({ onClose }: Props) {
               <div className="search-hit-title">
                 {hit.node.todo && <span className={chipClass(hit.node.todo)}>{hit.node.todo}</span>}
                 <Highlight text={hit.shown || 'untitled'} positions={hit.title?.positions ?? []} />
+                {isArchived(tree, hit.node.id) && <span className="search-hit-archived">archived</span>}
               </div>
               {crumb(hit.node.id) && <div className="search-hit-crumb">{crumb(hit.node.id)}</div>}
               {hit.lines.map((line, j) => (

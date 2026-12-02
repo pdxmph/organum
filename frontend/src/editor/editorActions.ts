@@ -218,6 +218,34 @@ export function chainTodo({ store, focus }: ActionContext): boolean {
   return store.dispatch({ type: 'createSibling', afterId: focus.id, todo: node.todo }) !== null
 }
 
+/**
+ * Where the caret goes once the row (with its subtree) has left its place in
+ * the view: the row after it, else the row before, else nowhere. Read from
+ * the view's rows before the move; the zoom never changes. Undefined when the
+ * row isn't in this view (leave the focus alone).
+ */
+export function focusAfterMove(store: Store, id: string): Focus | null | undefined {
+  const rows = store.tree.visibleRows(store.zoomId)
+  const at = rows.findIndex((r) => r.node.id === id)
+  if (at < 0) return undefined
+  const moving = new Set(store.tree.subtreeIds(id))
+  const next = rows.slice(at + 1).find((r) => !moving.has(r.node.id)) ?? rows[at - 1]
+  return next ? { id: next.node.id, field: 'title', offset: 0 } : null
+}
+
+/**
+ * Archive (issue #38): archives the focused row, or dearchives it when it was archived
+ * (Opt+Shift+A, C-c C-x C-s); `toggleArchiveTag` tags it in place (C-c C-x a). When the row
+ * leaves the view the caret holds its place, on the row after it, as after a teleport.
+ */
+export function archive({ store, focus }: Pick<ActionContext, 'store' | 'focus'>, type: 'archiveOrRestore' | 'toggleArchiveTag' = 'archiveOrRestore'): boolean {
+  const next = focusAfterMove(store, focus.id)
+  if (store.dispatch({ type, id: focus.id }) === null) return false
+  const shown = store.tree.visibleRows(store.zoomId).some((r) => r.node.id === focus.id)
+  if (!shown && next !== undefined) store.setFocus(next)
+  return true
+}
+
 /** Opens the teleport palette for the focused row (the zoom stays; any row may go, even the view's only one). */
 export function teleport({ store, focus }: ActionContext): boolean {
   store.setTeleport(focus.id)

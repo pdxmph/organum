@@ -92,6 +92,20 @@ describe('Emacs keys in a row', () => {
     expect(store.tree.nodes.get(A)!.todo).toBe('NEXT')
   })
 
+  it('C-c C-x a tags the row ARCHIVE in place; C-c C-x C-s archives it and the caret goes to the next row', async () => {
+    const { store, A, B, title } = await outline()
+    ctrl(title(A), 'c')
+    ctrl(title(A), 'x')
+    act(() => void fireEvent.keyDown(title(A), { key: 'a', code: 'KeyA' }))
+    expect(store.tree.nodes.get(A)!.tags).toEqual(['ARCHIVE'])
+    expect(store.tree.nodes.get(A)!.collapsed).toBe(true)
+    ctrl(title(A), 'c')
+    ctrl(title(A), 'x')
+    ctrl(title(A), 's')
+    expect(store.tree.nodes.get(store.tree.effectiveParent(A)!)!.title).toBe('Archive')
+    expect(store.focus).toMatchObject({ id: B, field: 'title' })
+  })
+
   it('C-c C-n goes to the next heading; C-c C-u back up to the parent', async () => {
     const { store, A, A1, title } = await outline()
     ctrl(title(A), 'c')

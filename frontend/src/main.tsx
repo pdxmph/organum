@@ -11,6 +11,7 @@ import { applyTheme, readTheme } from '@/theme'
 import { applyTypography, readTypography } from '@/typography'
 import { applyLayout, readLayout } from '@/writing/layout'
 import { startServer } from '@/server'
+import { startICloud } from '@/icloud'
 import { startLocal } from '@/sync/local'
 import { databaseName, readBackend, setCurrentBackend } from '@/store/backend'
 import { launchRedirect } from '@/startView'
@@ -76,6 +77,12 @@ function startSync(store: Store) {
   if (!store.database || store.storageUnavailable) return
   // The browser-only backend has no server: no loop, no sign-in, and the outbox drains locally.
   if (backend === 'local') return void startLocal(store)
+  if (backend === 'icloud') {
+    void startICloud(store).then(({ syncNow }) => {
+      if (TEST_HOOK && window.__organon) window.__organon.sync = syncNow
+    })
+    return
+  }
   const { syncNow } = startServer(store)
   if (TEST_HOOK && window.__organon) window.__organon.sync = syncNow
 }
