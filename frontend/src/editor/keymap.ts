@@ -39,6 +39,7 @@ export type KeyAction =
   | 'redo'
   | 'openPicker'
   | 'teleport'
+  | 'archive'
   | 'addNote'
   | 'toggleNotes'
   | 'popNotes'
@@ -69,6 +70,11 @@ export const OPT_CODES: ReadonlySet<string> = new Set([
   'Backspace',
 ])
 
+/** Opt+Shift+A: archive the row, or dearchive it (issue #38). Bare Opt+A is the Agenda, the shell's. */
+export function isArchiveKey(e: Keys): boolean {
+  return e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyA'
+}
+
 /** Ctrl+Opt+J (by code): the notes panel pops out. */
 /** Ctrl+Opt+J: pops a row's notes into the panel, or closes it. */
 export function isPopNotes(e: Keys): boolean {
@@ -89,7 +95,7 @@ export function ownsKey(e: Keys): boolean {
     return !e.metaKey && !e.altKey && (e.key.toLowerCase() === 'o' || e.key === 'Enter')
   }
   if (e.metaKey) return !e.altKey && !e.shiftKey && (e.key === 'Enter' || ['b', 'i', 'e'].includes(e.key.toLowerCase()))
-  if (e.altKey) return OPT_CODES.has(e.code) && (e.code !== 'Backspace' || e.shiftKey)
+  if (e.altKey) return (OPT_CODES.has(e.code) && (e.code !== 'Backspace' || e.shiftKey)) || isArchiveKey(e)
   return e.key === 'Tab'
 }
 
@@ -184,6 +190,8 @@ export function keyToCommand(e: Keys, ctx: KeyContext): KeyAction {
       return 'openPicker'
     case 'ASKeyK':
       return 'teleport'
+    case 'ASKeyA':
+      return 'archive'
     // A dated note in the row's log drawer.
     case 'AKeyJ':
       return 'addNote'

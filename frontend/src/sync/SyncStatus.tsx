@@ -1,11 +1,13 @@
 import { useStore, useStoreContext } from '@/store/useStore'
 import { ServerStatus } from '@/server'
+import { ICloudStatus } from '@/icloud'
 import { Link } from 'react-router-dom'
 import { currentBackend, exportOverdue } from '@/store/backend'
 
-/** One muted word in the corner, no spinner: the sync state on the server backend, `local` on the browser-only one. */
+/** One muted word in the corner, no spinner: the sync state on the server and iCloud backends, `local` on the browser-only one. */
 export function SyncStatus() {
   if (currentBackend() === 'local') return <LocalStatus />
+  if (currentBackend() === 'icloud') return <ICloudStatus />
   return <ServerStatus />
 }
 

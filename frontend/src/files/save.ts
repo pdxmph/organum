@@ -227,9 +227,9 @@ export const needsSnapshotNotice = (backend: Backend = currentBackend()) => back
 export function resultText(r: SaveResult, backend: Backend = currentBackend()): string | null {
   switch (r.kind) {
     case 'saved':
-      return backend === 'server' ? `Saved a snapshot to ${r.name}` : `Saved to ${r.name}`
+      return backend !== 'local' ? `Saved a snapshot to ${r.name}` : `Saved to ${r.name}`
     case 'downloaded':
-      return backend === 'server' ? `Downloaded a snapshot, ${r.name}` : `Downloaded ${r.name}`
+      return backend !== 'local' ? `Downloaded a snapshot, ${r.name}` : `Downloaded ${r.name}`
     case 'cancelled':
       return null
     case 'failed':

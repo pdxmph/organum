@@ -255,6 +255,16 @@ body {
   background: var(--color-notice);
 }
 
+/* The iCloud signed-out line: the words, then Apple's sign-in button (a block CloudKit draws), in one row. */
+.icloud-signin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.4rem;
+}
+
 /* A button in a notice that reads like its links. */
 .notice-action {
   padding: 0;
@@ -949,7 +959,11 @@ button.md-heading-link {
 
 .picker-footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+}
+
+.picker .picker-archive {
+  color: var(--color-muted);
 }
 
 .picker .picker-done {
@@ -2150,4 +2164,22 @@ button.md-heading-link {
 
 .states-message {
   color: var(--color-muted);
+}
+
+/* Settings > Archive: headings matching the search, one button each. */
+.archive-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.archive-hits button {
+  text-align: left;
+}
+
+/* Search: a hit inside an archived tree (issue #38). */
+.search-hit-archived {
+  margin-left: 0.5em;
+  color: var(--color-muted);
+  font-size: 0.85em;
 }

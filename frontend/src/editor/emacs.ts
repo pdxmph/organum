@@ -34,6 +34,7 @@ export type RowAction =
   | 'documentStart'
   | 'documentEnd'
   | 'promote'
+  | 'archiveTag'
   | 'demote'
 
 export type TextOp = 'wordForward' | 'wordBackward' | 'killWord'
@@ -99,6 +100,10 @@ export const EMACS_BINDINGS: Binding[] = [
   b([M('ArrowDown')], opt('ArrowDown'), 'Move the row down'),
   b([Cc, C('x'), C('w')], opt('Backspace', true), 'Delete the row and its children (cut subtree)'),
   b([Cc, C('w')], opt('KeyK', true), 'Teleport the row (refile)'),
+  b([Cc, Cx, C('s')], opt('KeyA', true), 'Archive the subtree; on an archived one, dearchive'),
+  b([Cc, K('$', true)], opt('KeyA', true), null),
+  b([Cc, K('4', true)], opt('KeyA', true), null),
+  b([Cc, Cx, K('a')], row('archiveTag'), 'Toggle the ARCHIVE tag (archive in place)'),
 
   // Tasks
   b([Cc, C('t')], opt('KeyT'), 'Cycle TODO'),
@@ -229,6 +234,9 @@ const LEADER_KEYS: LeaderKey[] = [
   L([K('m'), K('s'), K('k')], opt('ArrowUp'), 'Move up'),
   L([K('m'), K('s'), K('j')], opt('ArrowDown'), 'Move down'),
   L([K('m'), K('s'), K('d')], opt('Backspace', true), 'Delete the subtree'),
+  L([K('m'), K('s'), K('A', true)], opt('KeyA', true), 'Archive / dearchive the subtree'),
+  L([K('m'), K('s'), K('a')], row('archiveTag'), 'Toggle the ARCHIVE tag'),
+  L([K('m'), K('A', true)], opt('KeyA', true), 'Archive / dearchive the subtree'),
 
   L([K('f'), K('s')], chord('KeyS', { key: 's', meta: true }), 'Save'),
   L([K('f'), K('S', true)], chord('KeyS', { key: 's', meta: true, shift: true }), 'Save As'),

@@ -7,7 +7,7 @@ import type { Store } from '@/store/store'
 import { readPlainText } from './bodyText'
 import { caretInTable } from './tableCaret'
 import { getCaretOffset } from './caret'
-import { openHeading } from './editorActions'
+import { archive, openHeading } from './editorActions'
 import { writingAt } from '@/writing/mode'
 import {
   DEFAULT_LEADER,
@@ -425,6 +425,8 @@ export function rowAction(
     }
     case 'promote':
       return store.dispatch({ type: 'outdent', id: node.id }) !== null
+    case 'archiveTag':
+      return archive({ store, focus: { ...here } }, 'toggleArchiveTag')
     case 'demote':
       return store.dispatch({ type: 'indent', id: node.id }) !== null
     case 'widen':

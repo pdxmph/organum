@@ -29,6 +29,7 @@ const DESKTOP: Key[] = [
   ['Opt+1 / 2 / 3', 'priority A / B / C; the same key again clears it'],
   ['Opt+K', 'task picker: priority, tags, scheduled, deadline, state'],
   ['Opt+Shift+K', 'teleport: move the row (and its children) under a heading picked by fuzzy search; the caret stays put, on the row after'],
+  ['Opt+Shift+A', 'archive: file the row (and its children) under the archive heading, stamped as org stamps it; on an archived row, put it back where it came from'],
   ['Opt+J', 'add a dated note to the row (opens its log drawer)'],
   ['Opt+Shift+J', 'show / hide the row\'s notes'],
   ['Ctrl+Opt+J', 'the row\'s notes in a panel beside the view (every note, editable; Escape or Ctrl+Opt+J closes)'],

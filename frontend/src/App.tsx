@@ -22,6 +22,8 @@ import { closePanel, foldAllToggle } from "@/editor/editorActions";
 import { isPopNotes } from "@/editor/keymap";
 import { Outline } from "@/editor/Outline";
 import { SignedOutNotice } from "@/server";
+import { ICloudSignedOut } from "@/icloud";
+import { currentBackend } from "@/store/backend";
 import { SyncStatus } from "@/sync/SyncStatus";
 import { Welcome } from "@/onboarding/Welcome";
 import { EchoLine } from "@/editor/EchoLine";
@@ -239,7 +241,7 @@ export default function App() {
               Storage unavailable; edits stay in memory for this session.
             </p>
           )}
-          <SignedOutNotice />
+          {currentBackend() === "icloud" ? <ICloudSignedOut /> : <SignedOutNotice />}
           {/* Before the routes on purpose: layout effects run in tree order, and the outline's caret placement
               must find the panel's note already holding its text (it is fixed-position, so DOM order is moot). */}
           {notesPanel && <NotesPanel id={notesPanel} />}
