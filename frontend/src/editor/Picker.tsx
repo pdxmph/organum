@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { parseOrgTimestamp, setDatePart } from '@/model/orgDate'
-import { PRIORITIES, TODO_STATES, type Node } from '@/model/types'
+import { allStates } from '@/model/todoStates'
+import { PRIORITIES, type Node } from '@/model/types'
 import { useStore, useStoreContext } from '@/store/useStore'
 import { useCoarsePointer } from './coarsePointer'
 import { parseTags } from './tags'
@@ -19,6 +20,7 @@ type Props = { nodeId: string; onClose: () => void }
 export function Picker({ nodeId, onClose }: Props) {
   const store = useStoreContext()
   const node = useStore(store, (s) => s.tree.nodes.get(nodeId))
+  const states = useStore(store, (s) => s.todoStates)
   const coarse = useCoarsePointer()
   // The mobile toolbar shows while a row is focused, and it already clears the home indicator.
   const overToolbar = useStore(store, (s) => s.focus !== null)
@@ -69,7 +71,8 @@ export function Picker({ nodeId, onClose }: Props) {
       onKeyDown={onKeyDown}
     >
       <div role="group" aria-label="State" className="picker-buttons">
-        {[null, ...TODO_STATES].map((todo) => (
+        {/* A state no longer in the list still shows while the node carries it. */}
+        {[null, ...allStates(states), ...(node.todo !== null && !allStates(states).includes(node.todo) ? [node.todo] : [])].map((todo) => (
           <button
             key={todo ?? 'none'}
             type="button"

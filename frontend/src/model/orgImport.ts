@@ -1,6 +1,7 @@
 import type { LogEntry } from './log'
 import { exportSection } from './orgExport'
 import { parseOrg, type OrgHeadline } from './orgParse'
+import { mergeStates, parseTodoLine, todoStates, type TodoStates } from './todoStates'
 import { between } from './rank'
 import type { Tree } from './tree'
 import type { Node, NodeField, Op } from './types'
@@ -28,8 +29,10 @@ const bodyKey = (s: string) => s.replace(/\n+$/, '')
  * their parent and order from it; nodes absent from it are left alone. Only
  * fields that differ are written, so re-importing an export writes nothing.
  */
-export function importOrg(b: ImportOps, tree: Tree, text: string, newId: () => string): void {
-  const doc = parseOrg(text)
+export function importOrg(b: ImportOps, tree: Tree, text: string, newId: () => string, states: TodoStates = todoStates()): void {
+  const doc = parseOrg(text, states)
+  // The node's own export is read back with the same keywords the file was.
+  const read = doc.todoStates ? mergeStates(states, doc.todoStates).states : states
   const seen = new Set<string>()
   const placed: Placed[] = []
   const stack: Array<{ depth: number; id: string }> = []
@@ -62,7 +65,7 @@ export function importOrg(b: ImportOps, tree: Tree, text: string, newId: () => s
       // Against how the node's own export reads back, not its stored values: org can't
       // say everything Organon can (a title starting "TODO", trailing spaces, padded
       // property values), and a re-imported export must write nothing.
-      const own = parseOrg(exportSection(n, 0)).headlines[0] as unknown as Record<string, unknown>
+      const own = parseOrg(exportSection(n, 0), read).headlines[0] as unknown as Record<string, unknown>
       for (const [f, v] of Object.entries(fields) as Array<[NodeField, unknown]>) {
         if (!same(own[f], v)) b.set(id, f, v)
       }
@@ -77,7 +80,13 @@ export function importOrg(b: ImportOps, tree: Tree, text: string, newId: () => s
     if (added.length > 0) b.setLog(id, added, added.map((e) => ({ ...e, text: '', deleted: true })))
   }
 
+  // `#+TODO:` lines are the keywords' declaration (the import offers to add them to the states), not text to keep.
   const preamble = doc.preamble
+    .split('\n')
+    .filter((l) => parseTodoLine(l) === null)
+    .join('\n')
+    .replace(/^(?:[ \t]*\n)+/, '')
+    .replace(/(?:\n[ \t]*)+$/, '')
   const roots = tree.children(null)
   const keptPreamble = roots.some((n) => n.title === PREAMBLE_TITLE && bodyKey(n.body) === preamble)
   if (preamble !== '' && !keptPreamble) {

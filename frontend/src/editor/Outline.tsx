@@ -53,6 +53,8 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
   const store = useStoreContext()
   const navigate = useNavigate()
   const tree = useStore(store, (s) => s.tree)
+  // The zoomed heading's chip and meta follow the TODO states (issue #39).
+  useStore(store, (s) => s.todoStates)
   const focus = useStore(store, (s) => s.focus)
   const picker = useStore(store, (s) => s.picker)
   const teleport = useStore(store, (s) => s.teleport)

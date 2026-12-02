@@ -1,4 +1,5 @@
 import type { Priority, Todo } from '@/model/types'
+import { stepState } from '@/model/todoStates'
 
 /**
  * Emacs keys: org-mode's own bindings, prefix chords and all, for a row's title and body when
@@ -13,6 +14,7 @@ export type EKey = { key: string; ctrl?: boolean; alt?: boolean; shift?: boolean
 export type Chord = { key?: string; code: string; alt?: boolean; shift?: boolean; ctrl?: boolean; meta?: boolean }
 
 export type RowAction =
+  | 'todoForward'
   | 'todoBack'
   | 'priorityUp'
   | 'priorityDown'
@@ -100,7 +102,7 @@ export const EMACS_BINDINGS: Binding[] = [
 
   // Tasks
   b([Cc, C('t')], opt('KeyT'), 'Cycle TODO'),
-  b([K('ArrowRight', true)], opt('KeyT'), 'TODO state forward', 'title'),
+  b([K('ArrowRight', true)], row('todoForward'), 'TODO state forward', 'title'),
   b([K('ArrowLeft', true)], row('todoBack'), 'TODO state back', 'title'),
   b([K('ArrowUp', true)], row('priorityUp'), 'Priority up (none, B, A)', 'title'),
   b([K('ArrowDown', true)], row('priorityDown'), 'Priority down (none, B, C)', 'title'),
@@ -524,12 +526,10 @@ export function priorityDown(p: Priority | null): Priority | null {
 }
 
 /**
- * The TODO state back, the reverse of cycleTodo (none → TODO → DONE → none): none → DONE → TODO →
- * none. NEXT, WAITING and CANCELLED, which the cycle doesn't visit, go back to TODO.
+ * Org's S-<right>: the next TODO state in the configured order (issue #39), none → each active state →
+ * each closed state → none. A state no longer in the list goes to none.
  */
-export function previousTodo(t: Todo | null): Todo | null {
-  if (t === null) return 'DONE'
-  if (t === 'DONE') return 'TODO'
-  if (t === 'TODO') return null
-  return 'TODO'
-}
+export const nextTodo = (t: Todo | null): Todo | null => stepState(t, 1)
+
+/** Org's S-<left>: nextTodo backwards, none → the last closed state → … → the first active state → none. */
+export const previousTodo = (t: Todo | null): Todo | null => stepState(t, -1)

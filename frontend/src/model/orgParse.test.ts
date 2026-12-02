@@ -125,7 +125,7 @@ describe('the file around the headlines', () => {
     expect(parseOrg('\n#+TITLE: Mine\nhello\n\n* A').preamble).toBe('#+TITLE: Mine\nhello')
   })
   it('reads empty input as nothing', () => {
-    expect(parseOrg('')).toEqual({ preamble: '', headlines: [] })
+    expect(parseOrg('')).toEqual({ preamble: '', headlines: [], todoStates: null })
   })
 })
 

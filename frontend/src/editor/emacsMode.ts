@@ -16,6 +16,7 @@ import {
   eventKey,
   leaderProblem,
   onPage,
+  nextTodo,
   previousTodo,
   priorityDown,
   priorityUp,
@@ -371,6 +372,8 @@ export function rowAction(
     return i < 0 ? undefined : list[i + by]
   }
   switch (action) {
+    case 'todoForward':
+      return store.dispatch({ type: 'setTodo', id: node.id, todo: nextTodo(node.todo) }) !== null
     case 'todoBack':
       return store.dispatch({ type: 'setTodo', id: node.id, todo: previousTodo(node.todo) }) !== null
     case 'priorityUp':

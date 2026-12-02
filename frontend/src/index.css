@@ -585,7 +585,8 @@ body {
 }
 
 .chip--done,
-.chip--cancelled {
+.chip--cancelled,
+.chip--closed {
   color: var(--color-done);
   background: var(--color-done-fill);
   text-decoration: line-through;
@@ -2080,5 +2081,49 @@ button.md-heading-link {
 
 .help-none {
   margin-top: 1.5rem;
+  color: var(--color-muted);
+}
+
+/* Settings > States (issue #39): each keyword a chip with its controls; an add field under each list. */
+.states-list ul {
+  list-style: none;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0;
+}
+
+.states-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0;
+}
+
+.states-item .chip {
+  cursor: default;
+  margin: 0 0.5rem 0 0;
+  min-width: 6em;
+  text-align: center;
+}
+
+.states-icon {
+  min-width: 2rem;
+  padding: 0 0.4rem;
+}
+
+.states-remove {
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+.states-switch {
+  font-size: 0.85em;
+}
+
+.states-add input {
+  text-transform: uppercase;
+  width: 12em;
+}
+
+.states-message {
   color: var(--color-muted);
 }

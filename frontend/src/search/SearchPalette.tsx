@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { useNavigate } from 'react-router-dom'
 import { useStore, useStoreContext } from '@/store/useStore'
 import { openHeading } from '@/editor/editorActions'
+import { chipClass } from '@/editor/StateChip'
 import { searchNodes, shownCrumb, type SearchHit, type SearchMode } from './search'
 
 type Props = { onClose: () => void }
@@ -139,7 +140,7 @@ export function SearchPalette({ onClose }: Props) {
               onClick={() => open(hit)}
             >
               <div className="search-hit-title">
-                {hit.node.todo && <span className={`chip chip--${hit.node.todo.toLowerCase()}`}>{hit.node.todo}</span>}
+                {hit.node.todo && <span className={chipClass(hit.node.todo)}>{hit.node.todo}</span>}
                 <Highlight text={hit.shown || 'untitled'} positions={hit.title?.positions ?? []} />
               </div>
               {crumb(hit.node.id) && <div className="search-hit-crumb">{crumb(hit.node.id)}</div>}

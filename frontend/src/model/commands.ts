@@ -3,7 +3,8 @@ import { logStamp } from './orgDate'
 import { importOrg } from './orgImport'
 import { between, first } from './rank'
 import type { Tree } from './tree'
-import { isDone, newNode, type Node, type NodeField, type Op, type Priority, type Todo } from './types'
+import { cycleState, isDone, todoStates, type TodoStates } from './todoStates'
+import { newNode, type Node, type NodeField, type Op, type Priority, type Todo } from './types'
 
 /** A user intent. Each one turns into ops plus the ops that undo them. */
 export type Command =
@@ -54,6 +55,8 @@ export type CommandContext = {
   zoomId: string | null
   /** IANA zone for local clock times such as `closed`; absent = the device's own clock (the app). */
   timeZone?: string
+  /** The TODO states (issue #39); absent = the app's current ones (model/todoStates). The MCP passes the user's. */
+  states?: TodoStates
 }
 
 /**
@@ -181,23 +184,22 @@ function siblingsOf(tree: Tree, node: Node): { sibs: Node[]; i: number } {
  * one stamps it with now (local date and HH:MM); leaving done clears it;
  * done to done (DONE -> CANCELLED) and active to active leave it alone.
  */
-export function closedFor(prev: Todo | null, next: Todo | null, now: number, timeZone?: string): { write: boolean; value: string | null } {
+export function closedFor(
+  prev: Todo | null,
+  next: Todo | null,
+  now: number,
+  timeZone?: string,
+  states: TodoStates = todoStates(),
+): { write: boolean; value: string | null } {
   // `closed` is written bare, without the inactive stamp's brackets.
-  if (isDone(next) && !isDone(prev)) return { write: true, value: logStamp(now, timeZone).slice(1, -1) }
-  if (isDone(prev) && !isDone(next)) return { write: true, value: null }
+  if (isDone(next, states) && !isDone(prev, states)) return { write: true, value: logStamp(now, timeZone).slice(1, -1) }
+  if (isDone(prev, states) && !isDone(next, states)) return { write: true, value: null }
   return { write: false, value: null }
 }
 
 /** An entry as an op carries it: no stamp. */
 function wire(e: LogEntry): LogEntry {
   return { id: e.id, at: e.at, text: e.text, deleted: e.deleted }
-}
-
-/** The todo cycle: none -> TODO -> DONE -> none; any other state goes to none. */
-function nextTodo(todo: Todo | null): Todo | null {
-  if (todo === null) return 'TODO'
-  if (todo === 'TODO') return 'DONE'
-  return null
 }
 
 function sameValue(a: unknown, b: unknown): boolean {
@@ -343,10 +345,10 @@ export function runCommand(tree: Tree, cmd: Command, ctx: CommandContext): Resul
     case 'cycleTodo': {
       const node = live(cmd.id)
       if (!node) return null
-      const todo = cmd.type === 'setTodo' ? cmd.todo : nextTodo(node.todo)
+      const todo = cmd.type === 'setTodo' ? cmd.todo : cycleState(node.todo, ctx.states)
       if (node.todo === todo) return null
       b.set(node.id, 'todo', todo)
-      const closed = closedFor(node.todo, todo, ctx.now(), ctx.timeZone)
+      const closed = closedFor(node.todo, todo, ctx.now(), ctx.timeZone, ctx.states)
       if (closed.write && node.closed !== closed.value) b.set(node.id, 'closed', closed.value)
       return b.result()
     }
@@ -360,7 +362,7 @@ export function runCommand(tree: Tree, cmd: Command, ctx: CommandContext): Resul
     }
 
     case 'importOrg': {
-      importOrg(b, tree, cmd.text, ctx.newId)
+      importOrg(b, tree, cmd.text, ctx.newId, ctx.states)
       return b.ops.length > 0 ? b.result() : null
     }
 

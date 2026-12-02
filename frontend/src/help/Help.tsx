@@ -25,7 +25,7 @@ const DESKTOP: Key[] = [
   ['Cmd+S / Cmd+Shift+S', 'save / save as: the outline as one .org file (in Chrome and Edge, later saves write the same file; in Safari each is a new download)'],
   ['Cmd+B / I / E', '*bold*, /italic/, ~code~: wrap or unwrap the selection, or insert the pair'],
   ['Opt+. / Opt+Shift+.', 'fold / unfold the row; fold all / unfold all in the view (hold the Fold button on touch)'],
-  ['Opt+T', 'cycle none → TODO → DONE → none'],
+  ['Opt+T', 'cycle none → first active state → first closed state → none (Settings > States)'],
   ['Opt+1 / 2 / 3', 'priority A / B / C; the same key again clears it'],
   ['Opt+K', 'task picker: priority, tags, scheduled, deadline, state'],
   ['Opt+Shift+K', 'teleport: move the row (and its children) under a heading picked by fuzzy search; the caret stays put, on the row after'],

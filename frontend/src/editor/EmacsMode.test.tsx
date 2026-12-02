@@ -81,8 +81,15 @@ describe('Emacs keys in a row', () => {
     expect(store.tree.nodes.get(A)!.collapsed).toBe(true)
     act(() => void fireEvent.keyDown(title(A), { key: 'ArrowUp', code: 'ArrowUp', shiftKey: true }))
     expect(store.tree.nodes.get(A)!.priority).toBe('B')
+    // From none, back through org's order: the last closed state (issue #39).
     act(() => void fireEvent.keyDown(title(A), { key: 'ArrowLeft', code: 'ArrowLeft', shiftKey: true }))
-    expect(store.tree.nodes.get(A)!.todo).toBe('DONE')
+    expect(store.tree.nodes.get(A)!.todo).toBe('CANCELLED')
+    act(() => void fireEvent.keyDown(title(A), { key: 'ArrowRight', code: 'ArrowRight', shiftKey: true }))
+    expect(store.tree.nodes.get(A)!.todo).toBeNull()
+    act(() => void fireEvent.keyDown(title(A), { key: 'ArrowRight', code: 'ArrowRight', shiftKey: true }))
+    expect(store.tree.nodes.get(A)!.todo).toBe('TODO')
+    act(() => void fireEvent.keyDown(title(A), { key: 'ArrowRight', code: 'ArrowRight', shiftKey: true }))
+    expect(store.tree.nodes.get(A)!.todo).toBe('NEXT')
   })
 
   it('C-c C-n goes to the next heading; C-c C-u back up to the parent', async () => {
