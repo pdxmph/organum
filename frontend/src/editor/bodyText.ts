@@ -68,6 +68,17 @@ export function plainOffset(el: Node, node: Node, offset: number): number {
   return collect(holder, true).length
 }
 
+/** Where each blank line (empty or whitespace only, after a line) sits in a body: [start, end), its "\n" included. */
+export function blankLines(text: string): [number, number][] {
+  return [...text.matchAll(/(?<=\n)[ \t]*\n/g)].map((m) => [m.index, m.index + m[0].length])
+}
+
+/** The class on a blank line's span: drawn as a short break between paragraphs (index.css). */
+export const GAP_CLASS = 'md-gap'
+
+/** The class on a run of text beside blank-line spans: it carries the body's line height (index.css). */
+export const RUN_CLASS = 'md-run'
+
 /** The DOM text that shows text: a trailing newline gets the extra "\n" that makes its empty line visible. */
 export function toDomText(text: string): string {
   return text.endsWith('\n') ? `${text}\n` : text

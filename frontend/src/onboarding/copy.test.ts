@@ -61,10 +61,10 @@ describe('welcome copy for the keyboard (issue #33)', () => {
   it('says Alt off Apple, and shows each [mac] / [other] paragraph only where it belongs', () => {
     const mac = copyFor('hello', true)
     const pc = copyFor('hello', false)
-    expect(mac.intro.some((p) => p.includes('`Opt` is the Option key'))).toBe(true)
+    expect(mac.intro.some((p) => p.includes('`Opt` chords (Option, ⌥)'))).toBe(true)
     expect(mac.intro.some((p) => p.includes('[other]') || p.includes('`Alt` chords'))).toBe(false)
     expect(pc.intro.some((p) => p.includes('`Alt` chords'))).toBe(true)
-    expect(pc.intro.some((p) => p.includes('[mac]') || p.includes('Option key (⌥)'))).toBe(false)
+    expect(pc.intro.some((p) => p.includes('[mac]') || p.includes('(Option, ⌥)'))).toBe(false)
     expect(copyFor('density', false).footer).toEqual(['`Alt+M` flips it any time.'])
     expect(copyFor('density', true).footer).toEqual(['`Opt+M` flips it any time.'])
     expect(copyFor('keys', false).options.find((o) => o.id === 'emacs')!.note.join(' ')).toContain('Alt as Meta')

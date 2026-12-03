@@ -4,20 +4,23 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
  * Writing mode's text width and line spacing (the Mac's Settings > Writing), per device. Width is in
  * characters of the Notes font; Full is the outline's own width. Writing mode only.
  */
-export type WritingWidth = 'full' | 'wide' | 'medium' | 'narrow'
+export type WritingWidth = 'full' | 'wide' | 'medium' | 'writer' | 'narrow'
 export type WritingLayout = { width: WritingWidth; lineSpacing: number }
 
 export const WIDTHS: Array<{ id: WritingWidth; name: string; ch: number | null }> = [
   { id: 'full', name: 'Full window', ch: null },
   { id: 'wide', name: 'Wide (90 characters)', ch: 90 },
   { id: 'medium', name: 'Medium (72 characters)', ch: 72 },
+  { id: 'writer', name: 'Writer (64 characters)', ch: 64 },
   { id: 'narrow', name: 'Narrow (60 characters)', ch: 60 },
 ]
 
 export const LINE_SPACINGS: number[] = Array.from({ length: 11 }, (_, i) => Math.round((1 + i / 10) * 10) / 10)
 
 const KEY = 'organon:writingLayout'
-export const DEFAULT_LAYOUT: WritingLayout = { width: 'full', lineSpacing: 1 }
+const PROSE_LEADING = 1.7
+/** iA Writer's measure by default (design/type.json, measure.prose). */
+export const DEFAULT_LAYOUT: WritingLayout = { width: 'writer', lineSpacing: 1 }
 
 export function parseLayout(json: string | null): WritingLayout {
   try {
@@ -41,13 +44,14 @@ export function readLayout(): WritingLayout {
 
 /**
  * The CSS for a layout, set on <html> and read by .outline--writing: the column's width in characters
- * (none for Full; index.css turns it into a width in the Notes font) and the prose's line height. Today's body line height is 1.5, so 1.0 spacing keeps it.
+ * (none for Full; index.css turns it into a width in the Notes font) and the prose's line height: 1.0 spacing is
+ * the spec's prose leading, 1.7.
  */
 export function layoutVars(l: WritingLayout): Record<string, string> {
   const ch = WIDTHS.find((w) => w.id === l.width)?.ch ?? null
-  const vars: Record<string, string> = { '--writing-line-height': String(Math.round(1.5 * l.lineSpacing * 100) / 100) }
-  // The Notes font's average lowercase advance is about 0.55em; the body's indent and the page gutters come on top.
-  if (ch !== null) vars['--writing-width'] = `calc(${ch} * var(--type-notes-size, 0.8rem) * 0.55 + 1.5rem + 32px)`
+  const vars: Record<string, string> = { '--writing-line-height': String(Math.round(PROSE_LEADING * l.lineSpacing * 100) / 100) }
+  // Quattro's advance is about 0.6em (it's a duospace); the page gutters come on top.
+  if (ch !== null) vars['--writing-width'] = `calc(${ch} * var(--type-notes-size, var(--text-prose)) * 0.6 + 32px)`
   return vars
 }
 

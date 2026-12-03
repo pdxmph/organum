@@ -193,17 +193,28 @@ export const crumbOf = (tree: Tree, id: string, skip: number) =>
     .map((n) => shownText(n.title, tree.liveTitle) || 'untitled')
     .join(' › ')
 
-/** Whether a seen row's node may stay on screen: still there and undeleted, just no longer active. */
-export function stays(tree: Tree, id: string): Node | null {
+/**
+ * Whether a seen row's node may stay on screen: cycled on this page (`cycled`), still there and
+ * undeleted, just no longer active. A row closed anywhere else (a sync, another device, the MCP)
+ * leaves, as it would on a fresh view.
+ */
+export function stays(tree: Tree, id: string, cycled: ReadonlySet<string>): Node | null {
+  if (!cycled.has(id)) return null
   const node = tree.nodes.get(id)
   return node && isLive(tree, id) && !isActive(node.todo) ? node : null
 }
 
 /**
- * The agenda sections, with rows cycled out of active since mount kept in
- * their last section (Review Focus 3). `seen` is updated in place.
+ * The agenda sections, with rows cycled out of active on the page since mount
+ * kept in their last section (Review Focus 3). `seen` is updated in place;
+ * `cycled` is the nodes whose chip the page cycled.
  */
-export function agendaView(tree: Tree, day: string, seen: Map<string, Seen<AgendaItem>>): ViewSection[] {
+export function agendaView(
+  tree: Tree,
+  day: string,
+  seen: Map<string, Seen<AgendaItem>>,
+  cycled: ReadonlySet<string>,
+): ViewSection[] {
   const sections = agendaSections(tree, day)
   const live = new Set<string>()
   for (const s of sections) {
@@ -214,7 +225,7 @@ export function agendaView(tree: Tree, day: string, seen: Map<string, Seen<Agend
   }
   for (const [key, { sectionKey, item }] of seen) {
     if (live.has(key)) continue
-    const node = stays(tree, item.node.id)
+    const node = stays(tree, item.node.id, cycled)
     const section = node && sections.find((s) => s.key === sectionKey)
     if (!node || !section) {
       seen.delete(key)
@@ -246,12 +257,12 @@ export function agendaView(tree: Tree, day: string, seen: Map<string, Seen<Agend
     }))
 }
 
-/** The Open view's groups, with rows cycled out of active since mount kept in their group. */
-export function openView(tree: Tree, seen: Map<string, Seen<Node>>): ViewSection[] {
+/** The Open view's groups, with rows cycled out of active on the page since mount kept in their group. */
+export function openView(tree: Tree, seen: Map<string, Seen<Node>>, cycled: ReadonlySet<string>): ViewSection[] {
   const keep = new Set<string>()
   for (const id of seen.keys()) {
     // An active one is back in openGroups on its own (and seen again below).
-    if (stays(tree, id)) keep.add(id)
+    if (stays(tree, id, cycled)) keep.add(id)
     else seen.delete(id)
   }
   const groups = openGroups(tree, keep)

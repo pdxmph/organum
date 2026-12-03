@@ -17,6 +17,7 @@ import {
   liveFocus,
   moveDown,
   moveUp,
+  openFocusedPicker,
   openPicker,
   outdent,
   popNotes,
@@ -300,6 +301,14 @@ function run(action: NonNullable<KeyAction>, { store, navigate, node, focus, el 
         return void zoomOut(ctx)
       case 'openPicker':
         return void openPicker(ctx)
+      case 'pickScheduled':
+        return void openFocusedPicker(ctx, 'scheduled')
+      case 'pickDeadline':
+        return void openFocusedPicker(ctx, 'deadline')
+      case 'pickTags':
+        return void openFocusedPicker(ctx, 'tags')
+      case 'pickState':
+        return void openFocusedPicker(ctx, 'state')
       case 'teleport':
         return void teleport(ctx)
       case 'archive':
@@ -320,9 +329,6 @@ function run(action: NonNullable<KeyAction>, { store, navigate, node, focus, el 
         return applyMarkup(el, '/')
       case 'markupCode':
         return applyMarkup(el, '~')
-      case 'blur':
-        el.blur()
-        return store.setFocus(null)
       case 'newSubheading': {
         // A folded heading opens first, so the new subheading shows (a view change, off the undo stack).
         if (store.tree.nodes.get(node.id)?.collapsed) {

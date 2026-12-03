@@ -15,13 +15,13 @@ How it's read:
 ## hello
 # Welcome to Organon
 
-Organon is an outliner: headings inside headings, folded and zoomed, with org-mode's tasks (TODO, priorities, tags, scheduled and deadline dates) on any row. It works offline and you can drive it from the keyboard.
+An outline for your tasks and your writing, built on org-mode: headings inside headings, any of them a task, any of them an essay.
 
-[mac] The keys are mostly `Opt` chords: `Opt` is the Option key (⌥). On Windows and Linux it's `Alt`.
+[mac] It's made for the keyboard. Most keys are `Opt` chords (Option, ⌥), and `Opt+H` lists them all.
 
-[other] The keys are mostly `Alt` chords. On a Mac the same key is Option (`Opt`), and in Emacs it is Meta, so guides that say `Opt+H` or `M-h` mean `Alt` here.
+[other] It's made for the keyboard. Most keys are `Alt` chords (Option on a Mac, Meta in Emacs), and `Alt+H` lists them all.
 
-Before you dive in, you can make a few choices to set it up. Each one is in Settings later, and you can always come back to this onboarding later. 
+A few quick choices, then you're in. Settings keeps them all.
 
 ## density
 # How much metadata?

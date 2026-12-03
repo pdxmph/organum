@@ -65,15 +65,8 @@ export function setSelectionOffsets(el: HTMLElement, start: number, end: number)
 export function setCaretOffset(el: HTMLElement, offset: number) {
   const doc = el.ownerDocument
   const range = doc.createRange()
-  let remaining = Math.max(0, offset)
-  const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-  let last: Text | null = null
-  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-    last = node
-    if (remaining <= node.data.length) break
-    remaining -= node.data.length
-  }
-  if (last) range.setStart(last, Math.min(remaining, last.data.length))
+  const at = locate(el, Math.max(0, offset)) ?? lastPoint(el)
+  if (at) range.setStart(at.node, at.offset)
   else range.setStart(el, 0)
   range.collapse(true)
   const sel = doc.getSelection()
@@ -94,15 +87,31 @@ export function isCaretAtEnd(el: HTMLElement): boolean {
   return !!focus && focus.collapsed && getCaretOffset(el) === (el.textContent ?? '').length
 }
 
-/** The text node and offset within it for a character offset into el, or null past the end. */
+/**
+ * The text node and offset within it for a character offset into el, or null past the end. An offset
+ * right after a "\n" that ends one node (a body's blank-line spans) is the start of the next node: the
+ * line after the break, not the end of the line before it.
+ */
 function locate(el: HTMLElement, offset: number): { node: Text; offset: number } | null {
   const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   let remaining = offset
-  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-    if (remaining <= node.data.length) return { node, offset: remaining }
+  let node = walker.nextNode() as Text | null
+  while (node) {
+    const next = walker.nextNode() as Text | null
+    const ends = remaining === node.data.length
+    if (remaining < node.data.length || (ends && !(next && node.data.endsWith('\n')))) return { node, offset: remaining }
     remaining -= node.data.length
+    node = next
   }
   return null
+}
+
+/** The end of el's last text node, or null when it has none. */
+function lastPoint(el: HTMLElement): { node: Text; offset: number } | null {
+  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  let last: Text | null = null
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) last = node
+  return last && { node: last, offset: last.data.length }
 }
 
 /**

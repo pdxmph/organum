@@ -53,13 +53,13 @@ describe('Agenda', () => {
     renderAt(store, '/')
     const nav = screen.getByRole('navigation', { name: 'Views' })
     const links = within(nav).getAllByRole('link')
-    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+    expect(links.map((a) => [a.textContent || a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
       ['Agenda', '/'],
       ['Open', '/open'],
       ['Log', '/log'],
       ['Outline', '/outline'],
-      ['?', '/help'],
-      ['⚙', '/settings'],
+      ['Keys', '/help'],
+      ['Settings', '/settings'],
     ])
     expect(within(nav).getByRole('link', { name: 'Agenda' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: 'Open' })).not.toHaveAttribute('aria-current')
@@ -75,7 +75,7 @@ describe('Agenda', () => {
     expect(within(row).getByRole('button', { name: /^State: TODO/ })).toHaveTextContent('TODO')
     expect(row.querySelector('.agenda-title')).toHaveTextContent('Call the bank')
     expect(row.querySelector('.agenda-crumb')).toHaveTextContent('Project')
-    expect(row.querySelector('.agenda-note')).toHaveTextContent(/^DEADLINE$/)
+    expect(row.querySelector('.agenda-note')).toHaveTextContent(/^Deadline$/)
     // Empty days other than Today are not rendered.
     expect(container.querySelectorAll('section')).toHaveLength(1)
   })
@@ -90,10 +90,10 @@ describe('Agenda', () => {
       value: formatOrgTimestamp({ date: addDays(today(), 1), time: '14:00' }),
     })
     renderAt(store, '/')
-    const overdue = within(section('Overdue')).getByText('DEADLINE · 3d overdue')
+    const overdue = within(section('Overdue')).getByText('Due 3 days ago')
     expect(overdue).toHaveAttribute('data-kind', 'deadline')
     expect(overdue).toHaveAttribute('data-overdue')
-    const tomorrow = within(section(/^Tomorrow/)).getByText('SCHEDULED · 14:00')
+    const tomorrow = within(section(/^Tomorrow/)).getByText('14:00')
     expect(tomorrow).toHaveAttribute('data-kind', 'scheduled')
     expect(tomorrow).not.toHaveAttribute('data-overdue')
     expect(within(section(/^Today/)).getByText('Nothing scheduled.')).toBeInTheDocument()
@@ -166,6 +166,17 @@ describe('Agenda', () => {
     expect(screen.getByText('Nothing scheduled.')).toBeInTheDocument()
   })
 
+  it('a row closed elsewhere while the page is open leaves (a sync, another device, the MCP)', async () => {
+    const { store, task } = await seeded()
+    const { container } = renderAt(store, '/')
+    expect(rowOf(container, task)).not.toBeNull()
+    act(() => {
+      store.dispatch({ type: 'setTodo', id: task, todo: 'DONE' })
+    })
+    expect(rowOf(container, task)).toBeNull()
+    expect(screen.getByText('Nothing scheduled.')).toBeInTheDocument()
+  })
+
   it('a done task not seen since mount is not shown', async () => {
     const { store, task } = await seeded()
     store.dispatch({ type: 'cycleTodo', id: task })
@@ -190,7 +201,8 @@ describe('Agenda', () => {
     const { container } = renderAt(store, '/')
     const row = rowOf(container, project)!
     expect(row.querySelector('.agenda-crumb')).toBeNull()
-    expect(row.querySelector('.agenda-note')).toHaveTextContent('SCHEDULED')
+    // Scheduled under its own day: the day heading says it, so no note.
+    expect(row.querySelector('.agenda-note')).toBeNull()
     fireEvent.click(row.querySelector('.agenda-title')!)
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/outline$/)
     expect(store.focus).toEqual({ id: project, field: 'title', offset: 0 })

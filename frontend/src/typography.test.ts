@@ -50,7 +50,7 @@ describe('typography', () => {
     t.headings = { family: 'serif', size: 24 }
     t.notes = { family: 'default', size: 15 }
     expect(typographyVars(t)).toEqual({
-      '--type-headings-family': 'ui-serif, "New York", Georgia, serif',
+      '--type-headings-family': 'ui-serif, "New York", "Source Serif 4", Georgia, serif',
       '--type-headings-size': '24px',
       '--type-zoom-size': '27.8px',
       '--type-notes-size': '15px',

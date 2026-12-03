@@ -2,18 +2,16 @@
 @import "@fontsource/ia-writer-quattro/400.css";
 @import "@fontsource/ia-writer-quattro/700.css";
 @import "@fontsource/inter/600.css";
+@import "@fontsource/source-serif-4/400.css";
+@import "@fontsource/source-serif-4/600.css";
+/* The type spec (design/type.json): --font-*, --text-*, --leading-*, --weight-*. */
+@import "./type.css";
+/* Paper, the house theme (design/themes/paper.json). */
+@import "./themes.css";
 
-:root {
-  color-scheme: light dark;
-  --color-background: #faf6ef;
-  --color-foreground: #202122;
-  --color-muted: #6f6b64;
-  --color-bullet: #b3ada3;
-  --color-bullet-ring: #e6e0d5;
-  --color-notice: #efe7d8;
-  --color-priority-a: #b4432f;
-  --color-priority-b: #98681a;
-  /* Accents: Paper keeps today's look, so each is one of the base tokens. */
+/* Defaults for the fixed themes below, for the tokens a theme leaves unset (Paper sets them all in
+   themes.css): plain chips, the theme's own caret and selection. */
+:root[data-theme] {
   --color-todo: var(--color-muted);
   --color-next: var(--color-foreground);
   --color-waiting: var(--color-muted);
@@ -23,37 +21,26 @@
   --color-deadline: var(--color-muted);
   --color-link: var(--color-foreground);
   --color-cookie: var(--color-muted);
-  /* Chip fills: a pale tint per state for themes that fill their chips (Things); none elsewhere. */
   --color-chip-border: var(--color-bullet-ring);
   --color-todo-fill: transparent;
   --color-next-fill: transparent;
   --color-waiting-fill: transparent;
   --color-done-fill: transparent;
-  /* Writing mode's headings (the Mac's colours): a sepia on Paper. */
-  --color-heading: #8a4b2f;
+  --color-heading: var(--color-foreground);
+  --color-caret: auto;
+  --color-selection: color-mix(in srgb, var(--color-link) 25%, transparent);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-background: #202122;
-    --color-foreground: #ece8e0;
-    --color-muted: #9b968d;
-    --color-bullet: #66625c;
-    --color-bullet-ring: #3a3936;
-    --color-notice: #2c2b29;
-    --color-priority-a: #e07a66;
-    --color-priority-b: #d4a24e;
-  }
+/* The caret and selection take the theme's accent (Paper's sepia). */
+:root {
+  caret-color: var(--color-caret, auto);
 }
 
-/* Paper's dark writing heading, apart from the base tokens above. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-heading: #d9a27e;
-  }
+::selection {
+  background: var(--color-selection);
 }
 
-/* Fixed themes (theme.ts). Paper is the two blocks above; these come after the media query so
+/* Fixed themes (theme.ts). Paper is themes.css; these come after the media query so
    they win over it, and each pins its colour scheme so native controls and scrollbars match. */
 :root[data-theme="monokai-ristretto"] {
   color-scheme: dark;
@@ -233,7 +220,8 @@ html {
 
 body {
   margin: 0;
-  font-family: "iA Writer Quattro", ui-sans-serif, system-ui, sans-serif;
+  /* Chrome is the system face; rows, notes and prose set the reading face themselves. */
+  font-family: var(--font-ui);
   font-size: 1rem;
   line-height: 1.6;
   background: var(--color-background);
@@ -315,11 +303,12 @@ body {
 
 .outline-heading {
   margin: 0;
-  /* Fonts (typography.ts): unset, a var() with no fallback inherits, as today. */
-  font-family: var(--type-headings-family);
-  font-size: var(--type-zoom-size, 1.3rem);
-  font-weight: 700;
-  line-height: 1.4;
+  /* Fonts (typography.ts) override the spec's heading role. */
+  font-family: var(--type-headings-family, var(--font-heading));
+  font-size: var(--type-zoom-size, var(--text-title));
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-title);
+  letter-spacing: var(--tracking-title);
 }
 
 .outline-scroll {
@@ -360,11 +349,11 @@ body {
 }
 
 .row[data-depth="0"] > .row-line > .row-title {
-  /* Headings in Inter: Quattro's bold reads chiseled at heading size. */
-  font-family: var(--type-headings-family, Inter, ui-sans-serif, system-ui, sans-serif);
-  font-size: var(--type-headings-size, 1.12em);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  /* The heading role: a serif for structure, against the reading face of the rows. */
+  font-family: var(--type-headings-family, var(--font-heading));
+  font-size: var(--type-headings-size, var(--text-heading));
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
 }
 
 .row-line {
@@ -458,10 +447,13 @@ body {
 }
 
 .row-title {
-  font-family: var(--type-lines-family);
+  font-family: var(--type-lines-family, var(--font-read));
   font-size: var(--type-lines-size);
-  /* Its own width first: the metadata after it wraps before the title does. */
-  flex: 1 1 auto;
+  /* The title takes the room left after the chip and priority and wraps inside it, so a long title wraps
+     under itself, never under the bullet. Half the line at least: past that the cookie, tags and stamps
+     drop to the next line instead of crushing it. */
+  flex: 1 1 0;
+  min-width: 50%;
   min-width: 0;
   min-height: 1.6em;
 }
@@ -470,9 +462,10 @@ body {
   min-height: 1.5em;
   margin-left: 1.5rem;
   padding-bottom: 0.15em;
-  font-family: var(--type-notes-family);
-  font-size: var(--type-notes-size, 0.8em);
-  line-height: 1.5;
+  font-family: var(--type-notes-family, var(--font-read));
+  font-size: var(--type-notes-size, var(--text-note));
+  --body-leading: 1.5;
+  line-height: var(--body-leading);
   color: var(--color-muted);
 }
 
@@ -480,8 +473,8 @@ body {
    body's size and muted ink. The note's × shows on hover, and always on touch. */
 .log-drawer {
   margin-left: 1.5rem;
-  font-family: var(--type-notes-family);
-  font-size: var(--type-notes-size, 0.8em);
+  font-family: var(--type-notes-family, var(--font-read));
+  font-size: var(--type-notes-size, var(--text-note));
   line-height: 1.5;
   color: var(--color-muted);
 }
@@ -556,9 +549,11 @@ body {
   background: var(--color-todo-fill);
   color: var(--color-todo);
   font: inherit;
-  font-size: 0.7em;
-  line-height: 1.4;
-  letter-spacing: 0.03em;
+  font-family: var(--font-ui);
+  font-size: var(--text-chip);
+  font-weight: var(--weight-chip);
+  line-height: var(--leading-chip);
+  letter-spacing: var(--tracking-chip);
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -613,7 +608,8 @@ body {
   gap: 0 0.75em;
   /* Breathing room: a hair off the title above, a gap before the next row. */
   margin: 0.1rem 0 0.4rem 1.5rem;
-  font-size: 0.8em;
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
   line-height: 1.5;
   color: var(--color-muted);
 }
@@ -628,7 +624,8 @@ body {
 .meta-cookie {
   flex: none;
   margin-top: 0.2em;
-  font-size: 0.75em;
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
   color: var(--color-cookie);
 }
@@ -654,14 +651,19 @@ a.meta-tag:hover {
 /* A tag page's title, under the Views nav. */
 .view-title {
   margin: 1.5rem 0 0;
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: var(--font-heading);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-heading);
 }
 
 /* Org's headline: `* TODO [#A] Title  :work:home:` — the cookie after the state, the tags at the right end. */
+/* The priority letter: small, bold, in the chip's face, its colour carrying the weight (A hot, B warm, C quiet). */
 .meta-priority {
   flex: none;
-  margin-right: 0.4em;
+  margin: 0.2em 0.45em 0 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
+  font-weight: 700;
   color: var(--color-muted);
 }
 
@@ -678,17 +680,36 @@ a.meta-tag:hover {
 .row-tags {
   flex: none;
   margin-left: 0.75em;
-  font-size: 0.8em;
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
   line-height: 1.6rem;
   color: var(--color-muted);
 }
 
-.row-tags::before,
-.row-tags .meta-tag::after {
-  content: ":";
+.row-tags .meta-tag + .meta-tag {
+  margin-left: 0.5em;
 }
 
 /* An unfocused body: the same box as the editable, with light org markup. */
+/* A blank line between paragraphs: a short break, 0.6 of the type size, not a full line (BodyView withGaps
+   and Editable's paint; the Apple apps' WritingType.blankLineScale). Clearly wider than a line break,
+   narrower than a section. It stays inline, so the caret steps onto it with the arrows: the element that
+   holds the blank lines sets no line height of its own (its text sits in .md-run spans that keep the
+   body's), and the blank line's is 0.6em. The blank line holding the caret is a full line, so a new
+   paragraph doesn't jump as it gets its first letter. */
+.row-body:has(.md-gap),
+.row-body :has(> .md-gap) {
+  line-height: 0;
+}
+
+.row-body:has(.md-gap) :not(:has(> .md-gap)) {
+  line-height: var(--body-leading);
+}
+
+.row-body .md-gap:not(.md-gap--caret) {
+  line-height: 0.6em;
+}
+
 .row-body--view {
   cursor: text;
   /* Lighter while read; full muted ink comes back while the caret is in it. */
@@ -697,7 +718,7 @@ a.meta-tag:hover {
 
 /* A body whose caret is on an org table line: monospaced, so the aligned columns line up (issue #18). */
 .row-body.row-body--table {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
 }
 
 /* An org table, drawn: in an unfocused body and in the preview. White-space resets so cells wrap normally. */
@@ -725,8 +746,10 @@ a.meta-tag:hover {
   border-top: 1px solid var(--color-muted);
 }
 
+/* Org's markup characters (* / = ~) stay in the source and come back while the body is edited; read,
+   the text shows the emphasis alone (structure without syntax). */
 .md-mark {
-  opacity: 0.45;
+  display: none;
 }
 
 .md-bold {
@@ -738,7 +761,7 @@ a.meta-tag:hover {
 }
 
 .md-code {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 0.92em;
 }
 
@@ -822,20 +845,23 @@ button.md-heading-link {
   right: 0;
   bottom: 0;
   z-index: 10;
-  display: flex;
-  /* Eleven 44 px targets are wider than the narrowest phones: scroll rather than shrink them. */
-  overflow-x: auto;
-  scrollbar-width: none;
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--color-notice);
   border-top: 1px solid var(--color-bullet-ring);
 }
 
-/* With the keyboard open the toolbar sits on it, clear of the home indicator. */
-.mobile-toolbar::-webkit-scrollbar {
+.mobile-toolbar__keys {
+  display: flex;
+  /* Six keys and Done fit the narrowest phones at 44 px; scroll rather than shrink them on larger text. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mobile-toolbar__keys::-webkit-scrollbar {
   display: none;
 }
 
+/* With the keyboard open the toolbar sits on it, clear of the home indicator. */
 .mobile-toolbar--keyboard {
   padding-bottom: 0;
 }
@@ -862,9 +888,52 @@ button.md-heading-link {
   color: var(--color-muted);
 }
 
-.mobile-toolbar button[aria-label="Done"] {
+.mobile-toolbar__keys > button[aria-label="Done"] {
+  flex: 0 0 auto;
+  padding: 0 0.75rem;
   font-size: 0.9rem;
   font-weight: 700;
+}
+
+.mobile-toolbar__keys > button[aria-label="TODO"] {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* The groups stand apart: level | order | state. */
+.mobile-toolbar__keys > button.mobile-toolbar__group {
+  margin-left: 0.875rem;
+}
+
+/* More's menu: a card above the bar, its items in words, full-width targets. */
+.mobile-toolbar-menu {
+  position: absolute;
+  right: calc(env(safe-area-inset-right) + 0.5rem);
+  bottom: calc(100% + 0.5rem);
+  min-width: 15rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0;
+  border-radius: 0.75rem;
+  background: var(--color-notice);
+  border: 1px solid var(--color-bullet-ring);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+}
+
+.mobile-toolbar .mobile-toolbar-menu__item {
+  flex: none;
+  min-height: 44px;
+  padding: 0 1rem;
+  text-align: left;
+  font-size: 1rem;
+}
+
+.mobile-toolbar .mobile-toolbar-menu__item--group {
+  border-top: 1px solid var(--color-bullet-ring);
+}
+
+.mobile-toolbar .mobile-toolbar-menu__item--destructive {
+  color: var(--color-priority-a);
 }
 
 /* The task picker: a popover under the row (fine pointer) or a sheet above the toolbar (coarse). */
@@ -970,6 +1039,204 @@ button.md-heading-link {
   font-weight: 700;
 }
 
+/* The focused pickers (issue #72): one field each, narrow, the field first. */
+.picker--focused.picker--popover {
+  width: min(17.5rem, calc(100vw - 16px));
+}
+
+.picker-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.picker-kind {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  flex: none;
+}
+
+.picker-of {
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker .picker-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.35rem 0.5rem;
+}
+
+.picker .picker-input:focus-visible {
+  outline: 2px solid var(--color-muted);
+  outline-offset: -1px;
+}
+
+.picker .picker-input[aria-invalid="true"] {
+  border-color: var(--color-priority-a);
+}
+
+.picker-preview {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.picker-preview--bad {
+  color: var(--color-priority-a);
+}
+
+.picker-month {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.picker-month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.picker .picker-month-head button {
+  border: none;
+  padding: 0 0.5rem;
+  color: var(--color-muted);
+}
+
+.picker-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.picker-weekday {
+  color: var(--color-muted);
+  padding-bottom: 0.15rem;
+}
+
+.picker .picker-day {
+  border: 1px solid transparent;
+  padding: 0.15rem 0;
+}
+
+.picker .picker-day--today {
+  font-weight: 700;
+}
+
+.picker .picker-day[aria-pressed="true"] {
+  border-color: var(--color-muted);
+  background: var(--color-bullet-ring);
+}
+
+.picker-tagline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem;
+  border: 1px solid var(--color-bullet-ring);
+  border-radius: 3px;
+}
+
+.picker-tagline:focus-within {
+  border-color: var(--color-muted);
+}
+
+.picker-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0 0.1rem 0 0.4rem;
+  border-radius: 3px;
+  background: var(--color-bullet-ring);
+}
+
+.picker .picker-tag button {
+  border: none;
+  padding: 0 0.25rem;
+  color: var(--color-muted);
+}
+
+.picker .picker-input--tags {
+  flex: 1;
+  min-width: 6rem;
+  width: auto;
+  border: none;
+  padding: 0.1rem 0.2rem;
+  outline: none;
+}
+
+.picker-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The tag line draws the field's focus (focus-within); the state list's highlighted row is its focus. */
+.picker .picker-input--tags:focus-visible,
+.picker-options:focus-visible {
+  outline: none;
+}
+
+.picker-options--states li[aria-selected="true"] {
+  box-shadow: inset 2px 0 0 var(--color-muted);
+}
+
+.picker-options li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 3px;
+  cursor: default;
+}
+
+.picker-options li[aria-selected="true"] {
+  background: var(--color-bullet-ring);
+}
+
+.picker-key {
+  min-width: 2.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.picker-none,
+.picker-current {
+  color: var(--color-muted);
+}
+
+.picker-current {
+  margin-left: auto;
+  font-size: 0.8rem;
+}
+
+.picker-hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.picker-hint kbd {
+  font-family: inherit;
+}
+
+/* A sheet has no keyboard to hint at. */
+.picker--sheet .picker-hint {
+  display: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -1028,12 +1295,19 @@ button.md-heading-link {
 
 .agenda h2 {
   margin: 1.5rem 0 0.25rem;
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: var(--font-heading);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
 }
 
 .agenda-date {
+  margin-left: 0.4em;
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
   font-weight: 400;
+  letter-spacing: 0;
   color: var(--color-muted);
 }
 
@@ -1050,8 +1324,9 @@ button.md-heading-link {
 
 /* Chip, title and note on the first line; the crumb wraps to its own muted line under the title. */
 .agenda-row {
-  display: flex;
-  flex-wrap: wrap;
+  /* A grid, so the crumb lines up under the title whatever the chip's width: chip (or time) | title | note. */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 0 0.5rem;
   min-width: 0;
@@ -1071,7 +1346,7 @@ button.md-heading-link {
   background: none;
   color: inherit;
   font: inherit;
-  font-family: var(--type-lines-family);
+  font-family: var(--type-lines-family, var(--font-read));
   font-size: var(--type-lines-size);
   text-align: left;
   overflow-wrap: anywhere;
@@ -1084,13 +1359,24 @@ button.md-heading-link {
   text-decoration: line-through;
 }
 
+.agenda-row > :is(.chip, .agenda-date) {
+  grid-column: 1;
+}
+
+.agenda-row > .agenda-title {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.agenda-row > .agenda-note {
+  grid-column: 3;
+}
+
 .agenda-crumb {
-  order: 3;
-  flex-basis: 100%;
+  grid-column: 2 / -1;
+  grid-row: 2;
   box-sizing: border-box;
   min-width: 0;
-  /* Under the title: past the chip column (a TODO chip and the flex gap). */
-  padding-left: 2.875rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1099,7 +1385,7 @@ button.md-heading-link {
 }
 
 .agenda-note {
-  margin-left: auto;
+  justify-self: end;
   white-space: nowrap;
   font-size: 0.75em;
   color: var(--color-muted);
@@ -1139,45 +1425,55 @@ button.md-heading-link {
   pointer-events: none;
 }
 
+/* On a phone the word sits over the rows: on a chip of the page's own colour, so it reads as a label and
+   not as text colliding with a row. */
+@media (max-width: 639px) {
+  .sync-status {
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-background) 88%, transparent);
+    box-shadow: 0 0 0 1px var(--color-bullet-ring);
+  }
+}
+
 /* The Views nav's search button and key-reference link sit at the far right. */
 .views-search {
   margin-left: auto;
+}
+
+/* The icon buttons at the right of the Views nav: drawn icons (icons.tsx), one size, muted until hovered. */
+.views-search,
+.views-fold,
+.views-help,
+.views-settings {
+  display: inline-flex;
+  align-items: center;
   font: inherit;
-  font-size: 1.1em;
   line-height: 1;
   color: var(--color-muted);
   background: none;
   border: 0;
-  padding: 0 0.25rem;
+  padding: 0 0.3rem;
   cursor: pointer;
 }
 
-/* Fold all / unfold all, between search and the keys link, on the outline only. */
-.views-fold {
-  font: inherit;
-  font-size: 1.1em;
-  line-height: 1;
-  color: var(--color-muted);
-  background: none;
-  border: 0;
-  padding: 0 0.25rem;
-  cursor: pointer;
+.views .icon {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .views-search:hover,
 .views-fold:hover,
 .views-help:hover,
-.views-settings:hover {
+.views-settings:hover,
+.views-help[aria-current="page"],
+.views-settings[aria-current="page"] {
   color: var(--color-foreground);
-}
-
-.views-help {
-  font-weight: 700;
-}
-
-.views-settings {
-  font-size: 1.1em;
-  line-height: 1.2;
 }
 
 /* Settings > Text: one line per font role, its name and hint, then family and size. */
@@ -1446,8 +1742,12 @@ button.md-heading-link {
   justify-content: space-between;
 }
 
+/* Page titles (Keys, Settings, the welcome) are headings: the spec's heading face. */
 .help h1 {
-  font-size: 1.25em;
+  font-family: var(--font-heading);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--tracking-heading);
   margin: 0 0 0.5rem;
 }
 
@@ -1720,6 +2020,16 @@ button.md-heading-link {
   max-width: var(--writing-width, 44rem);
 }
 
+/* The zoomed heading's own prose, at the top of the scrolling page (Outline's leadRef), on the header's
+   column. */
+.outline-lead {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--writing-width, 44rem);
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
 /* The prose: in full (Calm folds nothing), in ink, at the chosen line spacing. */
 :root[data-density="calm"] .outline--writing .row:not(.row--focused) .row-body--view:not(.row-body--list) {
   display: block;
@@ -1731,7 +2041,9 @@ button.md-heading-link {
 }
 
 .outline--writing .row-body {
-  line-height: var(--writing-line-height, 1.5);
+  font-size: var(--type-notes-size, var(--text-prose));
+  /* .row-body's own line-height reads it (a body with blank lines sets none: see .md-gap). */
+  --body-leading: var(--writing-line-height, var(--leading-prose));
   color: var(--color-foreground);
 }
 
@@ -1739,14 +2051,46 @@ button.md-heading-link {
   opacity: 1;
 }
 
-/* Headings stand apart: the theme's heading colour, and more room above. */
+/* A document's hierarchy (design/type.json): the zoomed heading is the title, its children the first-level
+   headings (larger, in the theme's heading colour), theirs the second level, deeper rows plain bold. Room
+   above a heading is wider than the gap between paragraphs, so sections read as sections. */
+.outline--writing .outline-heading {
+  font-size: var(--type-zoom-size, var(--text-display));
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+
 .outline--writing .row > .row-line > .row-title {
+  font-family: var(--type-headings-family, var(--font-heading));
+  font-weight: var(--weight-heading);
+  color: var(--color-foreground);
+}
+
+.outline--writing .row[data-depth="0"] > .row-line > .row-title {
+  font-size: var(--type-headings-size, var(--text-title));
+  line-height: var(--leading-title);
+  letter-spacing: var(--tracking-title);
   color: var(--color-heading, var(--color-foreground));
-  font-weight: 600;
+}
+
+.outline--writing .row[data-depth="1"] > .row-line > .row-title {
+  font-size: var(--text-heading);
+  line-height: var(--leading-heading);
 }
 
 .outline--writing .row {
-  padding-top: 0.6rem;
+  padding-top: 1rem;
+}
+
+.outline--writing .row[data-depth="0"] {
+  padding-top: 2rem;
+}
+
+/* The essay, not the task list: state, priority, tags, cookie and dates stay off until the row is
+   focused, as Calm does for the rest of the metadata. */
+.outline--writing .row:not(.row--focused) > .row-line > :is(.chip, .meta-priority, .row-tags, .meta-cookie, .row-meta-dot),
+.outline--writing .row:not(.row--focused) > .task-meta {
+  display: none;
 }
 
 /* The text alone, as on the Mac (EditableRow.leading(depth:writing:)): no fold toggle or bullet, and a
@@ -1780,8 +2124,10 @@ button.md-heading-link {
   cursor: text;
 }
 
-/* Preview as Document: a reading page in the theme's paper and ink. */
+/* Preview as Document: a reading page in the theme's paper and ink, at the prose measure (64 of Quattro's
+   0.6em advances), one width for the bar and the page so their edges line up. */
 .preview {
+  --preview-width: calc(64 * var(--type-notes-size, var(--text-prose)) * 0.6);
   box-sizing: border-box;
   flex: 1;
   min-height: 0;
@@ -1794,7 +2140,7 @@ button.md-heading-link {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  max-width: 40rem;
+  max-width: var(--preview-width);
   margin: 0 auto 2rem;
   font-size: 0.85em;
 }
@@ -1820,9 +2166,10 @@ button.md-heading-link {
 }
 
 .preview-page {
-  max-width: 40rem;
+  max-width: var(--preview-width);
+  font-size: var(--type-notes-size, var(--text-prose));
   margin: 0 auto;
-  font-family: var(--type-notes-family, inherit);
+  font-family: var(--type-notes-family, var(--font-read));
   line-height: var(--writing-line-height, 1.6);
 }
 
@@ -1832,8 +2179,8 @@ button.md-heading-link {
 .preview-page h4,
 .preview-page h5,
 .preview-page h6 {
-  font-family: var(--type-headings-family, Inter, ui-sans-serif, system-ui, sans-serif);
-  font-weight: 600;
+  font-family: var(--type-headings-family, var(--font-heading));
+  font-weight: var(--weight-heading);
   line-height: 1.3;
   color: var(--color-heading, var(--color-foreground));
   margin: 1.8em 0 0.5em;
@@ -1858,8 +2205,19 @@ button.md-heading-link {
   font-size: 1em;
 }
 
+/* Tailwind's preflight zeroes these; a page needs its paragraph gaps back (the blank lines in a body), as
+   short as the outline's (.md-gap). */
+.preview-page :is(p, ul, ol, table) {
+  margin: 0 0 0.6em;
+}
+
+.preview-page ul {
+  padding-left: 1.25em;
+  list-style: disc;
+}
+
 .preview-page code {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 0.92em;
 }
 
@@ -1879,43 +2237,76 @@ button.md-heading-link {
   left: 16px;
   bottom: 8px;
   z-index: 40;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--color-muted);
   pointer-events: none;
 }
 
-/* which-key (issue #27): the keys that can follow a pending prefix, above the echo line. */
+/* which-key (issue #27): the keys that can follow a pending prefix, above the echo line. Since
+   issue #44: smaller type, the keys grouped by kind under small headings, each group as wide as its
+   entries and the groups wrapping, so the panel is only as wide as it needs to be, centred in the
+   window at every width (left and right at the gutter, auto margins). */
 .which-key {
   position: fixed;
   left: 16px;
   right: 16px;
+  margin-inline: auto;
   bottom: 32px;
   z-index: 41;
-  max-width: 720px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 32px);
   max-height: 50vh;
   overflow: hidden;
-  padding: 12px;
+  padding: 10px 14px 12px;
   border: 1px solid var(--color-bullet-ring);
   border-radius: 8px;
   background: var(--color-background);
   color: var(--color-foreground);
   box-shadow: 0 2px 16px color-mix(in srgb, var(--color-foreground) 12%, transparent);
   pointer-events: none;
-  font-size: 0.85rem;
+  font-size: 0.72rem;
 }
 
 .which-key-prefix {
   margin-bottom: 8px;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
   color: var(--color-muted);
 }
 
+.which-key-sections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 32px;
+}
+
+.which-key-section {
+  min-width: 0;
+}
+
+.which-key-heading {
+  margin: 0 0 4px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.which-key-columns {
+  display: flex;
+  gap: 20px;
+  min-width: 0;
+}
+
 .which-key-entries {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 4px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1932,7 +2323,7 @@ button.md-heading-link {
 .which-key-entries kbd {
   min-width: 28px;
   text-align: right;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
 }
 
@@ -1952,7 +2343,7 @@ button.md-heading-link {
 
 .leader-input {
   width: 9em;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
   cursor: pointer;
 }
 
@@ -2040,7 +2431,7 @@ button.md-heading-link {
 .welcome-sample {
   display: block;
   margin-top: 0.35rem;
-  font-family: var(--font-lines, inherit);
+  font-family: var(--font-read);
   color: var(--color-foreground);
   opacity: 0.85;
 }
@@ -2182,4 +2573,74 @@ button.md-heading-link {
   margin-left: 0.5em;
   color: var(--color-muted);
   font-size: 0.85em;
+}
+
+/* On a phone the document's title steps down one size, so it doesn't take the first screen. */
+@media (max-width: 639px) {
+  .outline--writing .outline-heading {
+    font-size: var(--type-zoom-size, var(--text-title));
+  }
+}
+
+/* On a phone the title gets the whole line; the stamp moves under it, at the right of the crumb. */
+@media (max-width: 639px) {
+  .agenda-row > .agenda-title {
+    grid-column: 2 / -1;
+  }
+
+  .agenda-row > .agenda-note {
+    grid-row: 2;
+    grid-column: 3;
+  }
+
+  .agenda-row > .agenda-crumb {
+    grid-column: 2;
+  }
+}
+
+/* A two-way choice shown whole (Settings > Metadata): the current one filled, the other plain. */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--color-notice);
+  vertical-align: baseline;
+}
+
+.segmented button {
+  padding: 0.1rem 0.7rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.segmented button[aria-checked="true"] {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  box-shadow: 0 0 0 1px var(--color-bullet-ring);
+}
+
+/* The picker's native date and time fields take the theme: its ink, and its accent for the selected part. */
+.picker input[type="date"],
+.picker input[type="time"] {
+  color: var(--color-foreground);
+  accent-color: var(--color-link);
+}
+
+.picker input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+.picker input[type="time"]::-webkit-datetime-edit-fields-wrapper {
+  color: inherit;
+}
+
+.picker input[type="date"]::-webkit-datetime-edit-month-field:focus,
+.picker input[type="date"]::-webkit-datetime-edit-day-field:focus,
+.picker input[type="date"]::-webkit-datetime-edit-year-field:focus,
+.picker input[type="time"]::-webkit-datetime-edit-hour-field:focus,
+.picker input[type="time"]::-webkit-datetime-edit-minute-field:focus,
+.picker input[type="time"]::-webkit-datetime-edit-ampm-field:focus {
+  background: var(--color-selection, var(--color-notice));
+  color: var(--color-foreground);
 }

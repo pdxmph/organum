@@ -67,9 +67,20 @@ export function Settings({ onClose }: { onClose: () => void }) {
       <section className="help-setting">
         <h2>Metadata</h2>
         <p>
-          <button type="button" role="switch" aria-checked={density === 'full'} onClick={toggle}>
-            {density === 'calm' ? 'Calm' : 'Full'}
-          </button>{' '}
+          {/* Both choices on show, the current one pressed: a button labelled with its own state read as an action. */}
+          <span className="segmented" role="radiogroup" aria-label="Metadata">
+            {(['calm', 'full'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={density === d}
+                onClick={() => density !== d && toggle()}
+              >
+                {d === 'calm' ? 'Calm' : 'Full'}
+              </button>
+            ))}
+          </span>{' '}
           {density === 'calm'
             ? 'Rows show their state; priority, tags and dates appear on hover or on the row you are editing. Notes fold to a line.'
             : 'Rows show everything, always.'}{' '}

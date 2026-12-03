@@ -5,6 +5,7 @@ import { isOutlineRoute, OPEN_SEARCH_EVENT } from '@/App'
 import { openFoldable } from '@/model/commands'
 import { foldAllToggle } from '@/editor/editorActions'
 import { useStore, useStoreContext } from '@/store/useStore'
+import { Icon } from '@/icons'
 
 /** The top-level views. NavLink marks the current one with aria-current="page". */
 export function ViewsNav() {
@@ -30,14 +31,14 @@ export function ViewsNav() {
         title={keyLabel('Search (Opt+Shift+/)')}
         onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))}
       >
-        ⌕
+        <Icon name="search" />
       </button>
       {isOutlineRoute(pathname) && <FoldAllButton />}
       <NavLink to="/help" end className="views-help" aria-label="Keys" title={keyLabel('Keys (Opt+H)')}>
-        ?
+        <Icon name="help" />
       </NavLink>
       <NavLink to="/settings" end className="views-settings" aria-label="Settings" title={keyLabel('Settings (Opt+,)')}>
-        ⚙
+        <Icon name="settings" />
       </NavLink>
     </nav>
   )
@@ -61,7 +62,7 @@ function FoldAllButton() {
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => foldAllToggle({ store })}
     >
-      {fold ? '⇈' : '⇊'}
+      <Icon name={fold ? 'fold-all' : 'unfold-all'} />
     </button>
   )
 }

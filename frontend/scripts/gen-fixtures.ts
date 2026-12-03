@@ -22,6 +22,8 @@ import { runCommand, type Command } from '../src/model/commands'
 import { addDays, daysBetween, formatOrgTimestamp, logStamp, parseOrgTimestamp, setDatePart } from '../src/model/orgDate'
 import { between, first } from '../src/model/rank'
 import { parseTags } from '../src/model/tags'
+import { readDate } from '../src/model/readDate'
+import { fastKeys } from '../src/model/todoStates'
 import { Tree } from '../src/model/tree'
 import { newNode, type Node, type NodeField, type Op } from '../src/model/types'
 
@@ -942,16 +944,52 @@ function genAgenda() {
 }
 
 // ---------------------------------------------------------------------------
+// pickers/ — the focused pickers' logic (issue #72): readDate and fastKeys, every case in readDate.test.ts and pickers.test.ts.
 
-const DIRS = ['rank', 'ops', 'restamp', 'commands', 'orgdate', 'tags', 'agenda']
-for (const dir of DIRS) fs.rmSync(path.join(OUT, dir), { recursive: true, force: true })
-const counts = {
-  rank: genRank(),
-  ops: genOps(),
-  restamp: genRestamp(),
-  commands: genCommands(),
-  orgdate: genOrgDate(),
-  tags: genTags(),
-  agenda: genAgenda(),
+function genPickers() {
+  const today = '2026-12-03'
+  const phrases = [
+    'today', 'tod', '.', '+0', 'tom', 'Tomorrow', 'yesterday', '+3d', '+3', '+2w', '-1d', '+1m', '+1y',
+    'fri', 'thu', 'Monday', '+1thu', '+2tue', '-wed', '-1thu', '15', '3', '2', '12-15', '1-5', '12/15', '2/5',
+    '2026-12-15', '2025-01-01', '2026-12-15 Tue', 'dec 15', '15 Dec', 'jan 5', 'september 15 2028', 'dec 3',
+    'fri 2pm', 'tom 9:30', '2026-12-15 14:00', '14:00', '12pm', '12am', '9 am', '3:15pm',
+    '', '   ', 'someday', '2026-13-40', '2/30', '25:00', '13pm', 'fri mon', '+3x',
+  ]
+  const cases = [
+    ...phrases.map((p) => ({ in: p, today })),
+    { in: '+1m', today: '2027-01-31' },
+    { in: '31', today: '2027-02-05' },
+  ]
+  const states = [
+    ['TODO', 'NEXT', 'WAITING', 'DONE', 'CANCELLED'],
+    ['TODO', 'TEST', 'DONE'],
+    ['TODO', 'TOO', 'OT'],
+    ['NEXT-1', 'NEXT_2'],
+    ['A', 'A1', 'B'],
+  ]
+  write('pickers/cases.json', {
+    readDate: cases.map((c) => ({ ...c, out: readDate(c.in, c.today) })),
+    fastKeys: states.map((s) => ({ states: s, out: fastKeys(s) })),
+  })
+  return cases.length + states.length
 }
+
+// ---------------------------------------------------------------------------
+
+const GENERATORS: Record<string, () => number> = {
+  rank: genRank,
+  ops: genOps,
+  restamp: genRestamp,
+  commands: genCommands,
+  orgdate: genOrgDate,
+  tags: genTags,
+  agenda: genAgenda,
+  pickers: genPickers,
+}
+// `npm run fixtures -- pickers orgdate` rewrites only those directories; no names, all of them.
+const named = process.argv.slice(2)
+const DIRS = named.length > 0 ? named : Object.keys(GENERATORS)
+for (const dir of DIRS) if (!GENERATORS[dir]) throw new Error(`no fixtures named ${dir}`)
+for (const dir of DIRS) fs.rmSync(path.join(OUT, dir), { recursive: true, force: true })
+const counts = Object.fromEntries(DIRS.map((dir) => [dir, GENERATORS[dir]()]))
 console.log(`fixtures written to ${OUT}:`, counts)

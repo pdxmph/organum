@@ -77,7 +77,7 @@ describe('theme', () => {
     const { result } = renderHook(() => useThemeState())
     expect(result.current.theme).toBe('paper')
     expect(document.documentElement.dataset.theme).toBeUndefined()
-    expect(metas().map((m) => m.content)).toEqual(['#faf6ef', '#202122'])
+    expect(metas().map((m) => m.content)).toEqual(['#f7f2e8', '#1d1915'])
     act(() => result.current.cycle())
     expect(result.current.theme).toBe('monokai-ristretto')
     expect(document.documentElement.dataset.theme).toBe('monokai-ristretto')
@@ -88,7 +88,7 @@ describe('theme', () => {
     expect(metas().map((m) => m.content)).toEqual(['#ffffff', '#ffffff'])
     act(() => result.current.setTheme('paper'))
     expect(document.documentElement.dataset.theme).toBeUndefined()
-    expect(metas().map((m) => m.content)).toEqual(['#faf6ef', '#202122'])
+    expect(metas().map((m) => m.content)).toEqual(['#f7f2e8', '#1d1915'])
     expect(localStorage.getItem(KEY)).toBe('paper')
   })
 })
@@ -117,20 +117,15 @@ function tokens(selector: RegExp): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/--color-([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((t) => [t[1], t[2].toLowerCase()]))
 }
 
-/** Every `--color-*` declaration in the block, raw (a hex, a var() or a color-mix()). */
-function rawTokens(selector: RegExp): Record<string, string> {
-  const m = selector.exec(css)
-  if (!m) throw new Error(`no block for ${selector}`)
-  const body = css.slice(m.index + m[0].length, css.indexOf('}', m.index + m[0].length))
-  return Object.fromEntries([...body.matchAll(/--color-([\w-]+):\s*([^;]+);/g)].map((t) => [t[1], t[2].trim()]))
-}
-
 const BASE = ['background', 'foreground', 'muted', 'bullet', 'bullet-ring', 'notice', 'priority-a', 'priority-b']
 const ACCENTS = ['todo', 'next', 'waiting', 'done', 'tag', 'scheduled', 'deadline', 'link', 'cookie']
 
+// Paper's tokens are generated from design/themes/paper.json (themes.css); themes.test.ts holds its own checks.
+const paper = JSON.parse(readFileSync(resolve(__dirname, '..', 'design/themes/paper.json'), 'utf8')) as Record<'light' | 'dark', Record<string, string>>
+
 const PAIRS: Array<[string, Record<string, string>]> = [
-  ['paper (light)', tokens(/^:root \{/m)],
-  ['paper (dark)', tokens(/@media \(prefers-color-scheme: dark\) \{\s*:root \{/)],
+  ['paper (light)', paper.light],
+  ['paper (dark)', paper.dark],
   ...THEMES.filter((t) => t.id !== 'paper').map(
     (t) => [t.id, tokens(new RegExp(`^:root\\[data-theme="${t.id}"\\] \\{`, 'm'))] as [string, Record<string, string>],
   ),
@@ -165,23 +160,8 @@ describe('contrast', () => {
       expect(contrast(t[k], t.background), `${k} ${t[k]} on ${t.background}`).toBeGreaterThanOrEqual(4.5)
   })
 
-  it("Paper's accents are its base tokens, so Paper looks as it did (light and dark)", () => {
-    const raw = rawTokens(/^:root \{/m)
-    expect(Object.fromEntries(ACCENTS.map((k) => [k, raw[k]]))).toEqual({
-      todo: 'var(--color-muted)',
-      next: 'var(--color-foreground)',
-      waiting: 'var(--color-muted)',
-      done: 'var(--color-muted)',
-      tag: 'color-mix(in srgb, var(--color-muted) 70%, var(--color-foreground))',
-      scheduled: 'var(--color-muted)',
-      deadline: 'var(--color-muted)',
-      link: 'var(--color-foreground)',
-      cookie: 'var(--color-muted)',
-    })
-    // The dark media block redefines only the base tokens, so the aliases follow it.
-    const dark = rawTokens(/@media \(prefers-color-scheme: dark\) \{\s*:root \{/)
-    expect(Object.keys(dark).sort()).toEqual([...BASE].sort())
-    expect(css).toMatch(/^:root \{\s*color-scheme: light dark;/m)
+  it('Paper sets every token a fixed theme sets, in light and dark', () => {
+    for (const mode of [paper.light, paper.dark]) for (const k of [...BASE, ...ACCENTS, 'heading']) expect(mode[k], k).toMatch(/^#[0-9a-f]{6}$/)
   })
 
   it("index.html's pre-paint script knows exactly the fixed themes", () => {
@@ -192,17 +172,14 @@ describe('contrast', () => {
     expect(ids).toEqual(THEMES.filter((t) => t.id !== 'paper').map((t) => t.id))
   })
 
-  it('the fixed themes come after the dark media block, so they win over it', () => {
-    const media = css.indexOf('@media (prefers-color-scheme: dark)')
-    for (const t of THEMES.filter((t) => t.id !== 'paper'))
-      expect(css.indexOf(`:root[data-theme="${t.id}"]`)).toBeGreaterThan(media)
+  it('the fixed themes are :root[data-theme] blocks, so they win over Paper\'s :root and its dark media block', () => {
+    for (const t of THEMES.filter((t) => t.id !== 'paper')) expect(css).toMatch(new RegExp(`^:root\\[data-theme="${t.id}"\\] \\{`, 'm'))
   })
 })
 
 describe('writing heading colour', () => {
   it.each(PAIRS)('%s: the heading colour is at least 4.5:1 on the background', (name, t) => {
-    const heading =
-      t.heading ?? (name === 'paper (dark)' ? tokens(/\/\* Paper's dark writing heading[^@]*@media \(prefers-color-scheme: dark\) \{\s*:root \{/).heading : undefined)
+    const heading = t.heading
     expect(heading, name).toMatch(/^#[0-9a-f]{6}$/)
     expect(contrast(heading!, t.background)).toBeGreaterThanOrEqual(4.5)
   })

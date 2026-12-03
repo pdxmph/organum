@@ -2,11 +2,13 @@ import { Link } from 'react-router-dom'
 import { parseOrgTimestamp, shortDate } from '@/model/orgDate'
 import { isDone, type Node } from '@/model/types'
 
+const LABEL = { scheduled: 'Scheduled', deadline: 'Deadline', closed: 'Closed' } as const
+
 function MetaDate({ kind, value }: { kind: 'scheduled' | 'deadline' | 'closed'; value: string }) {
   const t = parseOrgTimestamp(value)
   return (
     <span className={`meta-date meta-date--${kind}`}>
-      {kind.toUpperCase()}{' '}
+      {LABEL[kind]}{' '}
       {t ? (
         <>
           <time dateTime={t.date}>{shortDate(t.date)}</time>
@@ -20,16 +22,16 @@ function MetaDate({ kind, value }: { kind: 'scheduled' | 'deadline' | 'closed'; 
   )
 }
 
-/** The priority cookie on the headline, after the state (org: `* TODO [#A] Title`). Null without one. */
+/** The priority on the headline, after the state (org's `[#A]`, shown as the letter alone). Null without one. */
 export function PriorityCookie({ node }: { node: Node }) {
   return node.priority ? (
-    <span className="meta-priority" data-priority={node.priority}>
-      [#{node.priority}]
+    <span className="meta-priority" data-priority={node.priority} aria-label={`Priority ${node.priority}`} title={`Priority ${node.priority}`}>
+      {node.priority}
     </span>
   ) : null
 }
 
-/** The tags at the right end of the headline, org style `:work:home:`, each a link to its tag page. Null without any. */
+/** The tags at the right end of the headline (org's `:work:home:`, shown as plain words), each a link to its tag page. Null without any. */
 export function HeadlineTags({ node }: { node: Node }) {
   if (node.tags.length === 0) return null
   return (

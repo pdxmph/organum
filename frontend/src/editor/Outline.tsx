@@ -15,6 +15,7 @@ import { focusSelector, liveFocus } from './editorActions'
 import { JumpBar } from './JumpBar'
 import { MobileToolbar } from './MobileToolbar'
 import { Picker } from './Picker'
+import { FocusedPicker } from './FocusedPicker'
 import { LinkPicker } from '@/search/LinkPicker'
 import { TeleportPalette } from '@/search/TeleportPalette'
 import { useRemoteFocusGuard, useRowsCache } from './remoteFocus'
@@ -57,6 +58,7 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
   useStore(store, (s) => s.todoStates)
   const focus = useStore(store, (s) => s.focus)
   const picker = useStore(store, (s) => s.picker)
+  const pickerKind = useStore(store, (s) => s.pickerKind)
   const teleport = useStore(store, (s) => s.teleport)
   const linkPicker = useStore(store, (s) => s.linkPicker)
   const notesPanel = useStore(store, (s) => s.notesPanel)
@@ -94,8 +96,28 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
     [zoomId],
   )
 
+  // Writing mode: the zoomed heading's own prose opens the document and scrolls with it, above the
+  // rows (not pinned in the header). The rows start below it: its height is the virtualizer's margin.
+  const leadRef = useRef<HTMLDivElement>(null)
+  const [leadHeight, setLeadHeight] = useState(0)
+  const hasLead = writing && !!zoomed
+  useLayoutEffect(() => {
+    const el = leadRef.current
+    if (!hasLead || !el) {
+      setLeadHeight(0)
+      return
+    }
+    const measure = () => setLeadHeight(el.offsetHeight)
+    measure()
+    if (typeof ResizeObserver !== 'function') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [hasLead])
+
   const virtualizer = useVirtualizer({
     count: rows.length,
+    scrollMargin: leadHeight,
     getScrollElement: () => scrollRef.current,
     estimateSize,
     getItemKey,
@@ -549,7 +571,6 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
             </span>
           </div>
           <TaskMeta node={zoomed} />
-          {writing && <ZoomBody node={zoomed} focused={!!focus && !isNoteFocus(focus) && focus.id === zoomed.id && focus.field === 'body'} onFocus={onRowFocus} />}
         </header>
       )}
       {jump && (
@@ -565,6 +586,11 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
         />
       )}
       <div ref={scrollRef} className="outline-scroll">
+        {hasLead && (
+          <div ref={leadRef} className="outline-lead">
+            <ZoomBody node={zoomed} focused={!!focus && !isNoteFocus(focus) && focus.id === zoomed.id && focus.field === 'body'} onFocus={onRowFocus} />
+          </div>
+        )}
         <div className="outline-page" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map((item) => {
             const { node, depth } = rows[item.index]
@@ -574,7 +600,7 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
                 ref={virtualizer.measureElement}
                 data-index={item.index}
                 className="outline-item"
-                style={{ transform: `translateY(${item.start}px)` }}
+                style={{ transform: `translateY(${item.start - leadHeight}px)` }}
               >
                 <Row
                   node={node}
@@ -591,7 +617,13 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
         </div>
       </div>
       <MobileToolbar />
-      {picker !== null && pickerInView && <Picker key={picker} nodeId={picker} onClose={closePicker} />}
+      {picker !== null &&
+        pickerInView &&
+        (pickerKind === 'task' ? (
+          <Picker key={picker} nodeId={picker} onClose={closePicker} />
+        ) : (
+          <FocusedPicker key={`${picker}:${pickerKind}`} nodeId={picker} kind={pickerKind} onClose={closePicker} />
+        ))}
       {teleport !== null && teleportInView && <TeleportPalette key={teleport} id={teleport} onClose={closeTeleport} />}
       {linkPicker !== null && linkPickerInView && (
         <LinkPicker key={`${linkPicker.id}:${linkPicker.field}:${linkPicker.start}`} state={linkPicker} onClose={closeLinkPicker} />

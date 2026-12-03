@@ -1,0 +1,63 @@
+/* Generated from design/themes/paper.json by scripts/gen-themes.mjs; do not edit. */
+/* Paper: :root, light by default and dark with the system. Fixed themes in index.css override it. */
+:root {
+  color-scheme: light dark;
+}
+
+:root {
+  --color-background: #f7f2e8;
+  --color-foreground: #24201b;
+  --color-muted: #6b6358;
+  --color-bullet: #c2b8a6;
+  --color-bullet-ring: #e4dccd;
+  --color-notice: #ede4d3;
+  --color-priority-a: #b13a22;
+  --color-priority-b: #7a5a14;
+  --color-todo: #9a4a26;
+  --color-next: #24201b;
+  --color-waiting: #7a5a14;
+  --color-done: #55632d;
+  --color-tag: #6b6358;
+  --color-scheduled: #5d6b78;
+  --color-deadline: #b13a22;
+  --color-link: #8a4b2f;
+  --color-cookie: #6b6358;
+  --color-chip-border: transparent;
+  --color-todo-fill: #ede4d3;
+  --color-next-fill: #ede4d3;
+  --color-waiting-fill: #ede4d3;
+  --color-done-fill: #ede4d3;
+  --color-heading: #8a4b2f;
+  --color-caret: #8a4b2f;
+  --color-selection: #e8d9c1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background: #1d1915;
+    --color-foreground: #ece3d3;
+    --color-muted: #a69a87;
+    --color-bullet: #5a5045;
+    --color-bullet-ring: #352e27;
+    --color-notice: #2b251f;
+    --color-priority-a: #ec7e62;
+    --color-priority-b: #d4b067;
+    --color-todo: #e0936b;
+    --color-next: #ece3d3;
+    --color-waiting: #d4b067;
+    --color-done: #a3b47a;
+    --color-tag: #a69a87;
+    --color-scheduled: #9fb0bf;
+    --color-deadline: #ec7e62;
+    --color-link: #d9a27e;
+    --color-cookie: #a69a87;
+    --color-chip-border: transparent;
+    --color-todo-fill: #2b251f;
+    --color-next-fill: #2b251f;
+    --color-waiting-fill: #2b251f;
+    --color-done-fill: #2b251f;
+    --color-heading: #d9a27e;
+    --color-caret: #d9a27e;
+    --color-selection: #4a3a2b;
+  }
+}

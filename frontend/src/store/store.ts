@@ -173,6 +173,9 @@ function floorAfter(ids: string[]): number {
  * `tree` is replaced (never mutated) on every change, so it is safe to select
  * by reference.
  */
+/** The pickers a row opens: the whole task picker (Opt+K), or one focused on a single field (issue #72). */
+export type PickerKind = 'task' | 'scheduled' | 'deadline' | 'tags' | 'state'
+
 /** The [[ heading picker's place: the row and field it inserts into, and where the typed "[[" starts. */
 export type LinkPickerState = { id: string; field: 'title' | 'body'; start: number }
 
@@ -184,6 +187,8 @@ export class Store {
   zoomId: string | null = null
   /** The node the task picker is open for, or null when it is closed. */
   picker: string | null = null
+  /** Which picker `picker` names: the whole task picker, or a focused one (issue #72). Read only while `picker` is set. */
+  pickerKind: PickerKind = 'task'
   /** The row the teleport palette is open for, or null when it is closed. */
   teleport: string | null = null
   /** The [[ heading picker: the field it inserts into and where the typed "[[" starts, or null when closed. */
@@ -682,9 +687,10 @@ export class Store {
   }
 
   /** One dialog at a time: opening the picker closes the teleport palette (one notification). */
-  setPicker(id: string | null) {
-    if (this.picker === id) return
+  setPicker(id: string | null, kind: PickerKind = 'task') {
+    if (this.picker === id && (id === null || this.pickerKind === kind)) return
     this.picker = id
+    if (id !== null) this.pickerKind = kind
     if (id !== null) {
       this.teleport = null
       this.linkPicker = null

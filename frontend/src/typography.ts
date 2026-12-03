@@ -21,7 +21,7 @@ export const ROLES: Array<{ id: Role; name: string; hint: string }> = [
 export const FAMILIES: Array<{ id: Family; name: string; stack: string | null }> = [
   { id: 'default', name: 'Default', stack: null },
   { id: 'system', name: 'System', stack: 'system-ui, -apple-system, sans-serif' },
-  { id: 'serif', name: 'Serif', stack: 'ui-serif, "New York", Georgia, serif' },
+  { id: 'serif', name: 'Serif', stack: 'ui-serif, "New York", "Source Serif 4", Georgia, serif' },
   { id: 'rounded', name: 'Rounded', stack: 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif' },
   { id: 'mono', name: 'Monospaced', stack: 'ui-monospace, "SF Mono", Menlo, monospace' },
   { id: 'quattro', name: 'iA Writer Quattro', stack: '"iA Writer Quattro", ui-sans-serif, system-ui, sans-serif' },

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { checkboxLineAt, linkTriggerAt, plainOffset, readPlainText, toDomText, toggleCheckbox } from './bodyText'
+import { blankLines, checkboxLineAt, GAP_CLASS, RUN_CLASS, linkTriggerAt, plainOffset, readPlainText, toDomText, toggleCheckbox } from './bodyText'
 import { setCaretOffset } from './caret'
 import { tableMove, type TableMove } from '@/model/orgTable'
 import { caretInTable, TABLE_CARET_CLASS } from './tableCaret'
@@ -47,10 +47,97 @@ function selectionIn(el: HTMLElement): [number, number] | null {
   return [plainOffset(el, range.startContainer, range.startOffset), plainOffset(el, range.endContainer, range.endOffset)]
 }
 
-/** Writes text into el as a single text node and puts a collapsed caret at offset. */
+/** The class on the blank line holding the caret: a full line, so a new paragraph doesn't jump as it starts. */
+const GAP_CARET_CLASS = 'md-gap--caret'
+
+/** Whether el is a body, whose blank lines are drawn as short breaks (GAP_CLASS spans). */
+const hasGaps = (el: HTMLElement) => el.dataset.field === 'body'
+
+/**
+ * The DOM el should hold for text, in a notation that compares two layouts: plain text, or in a body with
+ * blank lines, runs of text ("(...)", RUN_CLASS spans) and each blank line in its own GAP_CLASS span
+ * ("[...]"), as the Apple apps' WritingType.shapeBlankLines shapes them.
+ */
+function layoutKey(dom: string, gaps: [number, number][]): string {
+  if (gaps.length === 0) return dom
+  let out = ''
+  let at = 0
+  for (const [start, end] of gaps) {
+    if (start > at) out += `(${dom.slice(at, start)})`
+    out += `[${dom.slice(start, end)}]`
+    at = end
+  }
+  return at < dom.length ? `${out}(${dom.slice(at)})` : out
+}
+
+/** The layout el holds now, in layoutKey's notation; null when it holds anything else (a <br>, a <div>). */
+function heldKey(el: HTMLElement): string | null {
+  let out = ''
+  for (const child of el.childNodes) {
+    if (child.nodeType === Node.TEXT_NODE) out += (child as Text).data
+    else if (!(child instanceof HTMLElement) || child.firstElementChild) return null
+    else if (child.classList.contains(GAP_CLASS)) out += `[${child.textContent}]`
+    else if (child.classList.contains(RUN_CLASS)) out += `(${child.textContent})`
+    else return null
+  }
+  return out
+}
+
+/** Writes text into el: one text node, or in a body with blank lines, runs and blank-line spans. */
+function paint(el: HTMLElement, text: string) {
+  const dom = toDomText(text)
+  const gaps = hasGaps(el) ? blankLines(text) : []
+  if (gaps.length === 0) {
+    el.textContent = dom
+    return
+  }
+  const doc = el.ownerDocument
+  const span = (className: string, content: string) => {
+    const s = doc.createElement('span')
+    s.className = className
+    s.textContent = content
+    return s
+  }
+  const parts: Node[] = []
+  let at = 0
+  for (const [start, end] of gaps) {
+    if (start > at) parts.push(span(RUN_CLASS, dom.slice(at, start)))
+    parts.push(span(GAP_CLASS, dom.slice(start, end)))
+    at = end
+  }
+  if (at < dom.length) parts.push(span(RUN_CLASS, dom.slice(at)))
+  el.replaceChildren(...parts)
+}
+
+/** Whether el already holds the DOM paint would write for text. */
+function painted(el: HTMLElement, text: string): boolean {
+  if (!hasGaps(el)) return !el.firstElementChild
+  return heldKey(el) === layoutKey(toDomText(text), blankLines(text))
+}
+
+/** Writes text into el and puts a collapsed caret at offset. */
 function rewrite(el: HTMLElement, text: string, offset: number) {
-  el.textContent = toDomText(text)
+  paint(el, text)
   setCaretOffset(el, offset)
+}
+
+/**
+ * Marks the blank line holding a collapsed caret, so it draws as a full line. A caret at the end of a
+ * blank line's span (after its "\n") belongs to the line below: it is moved there first.
+ */
+function markCaretGap(el: HTMLElement) {
+  const sel = el.ownerDocument.getSelection()
+  const node = sel && sel.rangeCount > 0 && sel.isCollapsed ? sel.focusNode : null
+  let gap = node && el.contains(node) ? (node.nodeType === Node.TEXT_NODE ? node.parentElement : (node as Element)) : null
+  gap = gap?.closest(`.${GAP_CLASS}`) ?? null
+  if (gap && !el.contains(gap)) gap = null
+  if (gap && node!.nodeType === Node.TEXT_NODE && sel!.focusOffset === (node as Text).data.length && gap.nextSibling) {
+    const at = plainOffset(el, node!, sel!.focusOffset)
+    setCaretOffset(el, at)
+    return
+  }
+  for (const g of el.querySelectorAll(`.${GAP_CARET_CLASS}`)) if (g !== gap) g.classList.remove(GAP_CARET_CLASS)
+  gap?.classList.add(GAP_CARET_CLASS)
 }
 
 /**
@@ -158,14 +245,14 @@ export function Editable({ text, field, label, className, onText, onFocus, onPas
   useLayoutEffect(() => {
     latest.current = text
     const el = ref.current!
-    if (el.ownerDocument.activeElement !== el && readPlainText(el) !== text) el.textContent = toDomText(text)
+    if (el.ownerDocument.activeElement !== el && (readPlainText(el) !== text || !painted(el, text))) paint(el, text)
   }, [text])
 
   // A command can change this field's text while it still has focus (a split
   // rewrites the title, then moves the caret away): catch up on the way out.
   const syncOnBlur = () => {
     const el = ref.current!
-    if (readPlainText(el) !== latest.current) el.textContent = toDomText(latest.current)
+    if (readPlainText(el) !== latest.current || !painted(el, latest.current)) paint(el, latest.current)
   }
 
   // The text goes to the store as plain lines. Markup a browser put in (a
@@ -177,7 +264,9 @@ export function Editable({ text, field, label, className, onText, onFocus, onPas
     // A line break that got past the guard (an IME, a drop) becomes a space in a title.
     const broken = field === 'title' && /[\r\n]/.test(text)
     if (broken) text = text.replace(/\r?\n|\r/g, ' ')
-    if (el.firstElementChild || broken) {
+    // Markup a browser put in is flattened, and a body's blank-line spans follow the text (not mid-IME).
+    const composing = (e.nativeEvent as InputEvent).isComposing
+    if (broken || (!composing && !painted(el, text))) {
       const at = selectionIn(el)
       rewrite(el, text, at ? Math.min(at[1], text.length) : text.length)
     }
@@ -196,14 +285,26 @@ export function Editable({ text, field, label, className, onText, onFocus, onPas
     if (field !== 'body') return
     const el = ref.current!
     const doc = el.ownerDocument
-    const update = () => el.classList.toggle(TABLE_CARET_CLASS, caretInTable(el))
+    const update = () => {
+      el.classList.toggle(TABLE_CARET_CLASS, caretInTable(el))
+      markCaretGap(el)
+    }
+    // An IME's text lands wherever the caret was, a blank line's span included: lay out once it settles.
+    const settle = () => {
+      const text = readPlainText(el)
+      if (painted(el, text)) return
+      const at = selectionIn(el)
+      rewrite(el, text, at ? Math.min(at[1], text.length) : text.length)
+    }
     doc.addEventListener('selectionchange', update)
     el.addEventListener('input', update)
     el.addEventListener('blur', update)
+    el.addEventListener('compositionend', settle)
     return () => {
       doc.removeEventListener('selectionchange', update)
       el.removeEventListener('input', update)
       el.removeEventListener('blur', update)
+      el.removeEventListener('compositionend', settle)
       el.classList.remove(TABLE_CARET_CLASS)
     }
   }, [field])

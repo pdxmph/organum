@@ -21,7 +21,7 @@ describe('TaskMeta', () => {
 
   it('renders the priority cookie and the tags for the headline', () => {
     const cookie = render(<PriorityCookie node={node({ priority: 'A' })} />)
-    expect(cookie.container.textContent).toBe('[#A]')
+    expect(cookie.container.textContent).toBe('A')
     const tags = render(<HeadlineTags node={node({ tags: ['work', 'home'] })} />)
     expect([...tags.container.querySelectorAll('a.meta-tag')].map((el) => [el.textContent, el.getAttribute('href')])).toEqual([
       ['work', '/tag/work'],
@@ -45,8 +45,8 @@ describe('TaskMeta', () => {
     const meta = container.querySelector('.task-meta')!
     expect(meta).not.toBeNull()
     expect([...meta.children].map((el) => [el.className, el.textContent])).toEqual([
-      ['meta-date meta-date--scheduled', 'SCHEDULED Fri 27 Nov 14:00 +1w'],
-      ['meta-date meta-date--deadline', 'DEADLINE Mon 30 Nov'],
+      ['meta-date meta-date--scheduled', 'Scheduled Fri 27 Nov 14:00 +1w'],
+      ['meta-date meta-date--deadline', 'Deadline Mon 30 Nov'],
     ])
     const times = [...meta.querySelectorAll('time')].map((t) => t.getAttribute('datetime'))
     expect(times).toEqual(['2026-11-27', '2026-11-30'])
@@ -54,14 +54,14 @@ describe('TaskMeta', () => {
 
   it('shows an unparseable timestamp verbatim', () => {
     const { container } = render(<TaskMeta node={node({ todo: 'TODO', deadline: 'whenever' })} />)
-    expect(container.querySelector('.meta-date--deadline')!.textContent).toBe('DEADLINE whenever')
+    expect(container.querySelector('.meta-date--deadline')!.textContent).toBe('Deadline whenever')
     expect(container.querySelector('time')).toBeNull()
   })
 
-  it('shows CLOSED only when the todo is done', () => {
+  it('shows Closed only when the todo is done', () => {
     const closed = '2026-11-20 Fri 09:30'
     const done = render(<TaskMeta node={node({ todo: 'DONE', closed })} />)
-    expect(done.container.querySelector('.meta-date--closed')!.textContent).toBe('CLOSED Fri 20 Nov 09:30')
+    expect(done.container.querySelector('.meta-date--closed')!.textContent).toBe('Closed Fri 20 Nov 09:30')
     done.unmount()
     const active = render(<TaskMeta node={node({ todo: 'TODO', closed })} />)
     expect(active.container.innerHTML).toBe('')

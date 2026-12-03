@@ -55,7 +55,7 @@ async function app(path: string, focus = false) {
   )
   if (focus) act(() => store.setFocus({ id: A1, field: 'title', offset: 0 }))
   const title = (id: string) => view.container.querySelector<HTMLElement>(`[data-node-id="${id}"] [data-field="title"]`)!
-  return { store, A, A1, title }
+  return { store, A, A1, title, unmount: view.unmount }
 }
 
 const target = () => (document.activeElement as HTMLElement | null) ?? document.body
@@ -78,7 +78,8 @@ describe('Doom mode (issue #27)', () => {
     expect(panel()).toBeNull()
     await wait(MENU_DELAY_MS + 50)
     expect(panel()).toHaveTextContent('+open')
-    expect(panel()).toHaveTextContent('+org')
+    // The agenda has no row: the leader's org keys aren't offered there (issue #47).
+    expect(panel()).not.toHaveTextContent('+org')
     press('o')
     // Open already: the next level shows at once.
     expect(panel()).toHaveTextContent('M-SPC o-')
@@ -92,9 +93,9 @@ describe('Doom mode (issue #27)', () => {
     setKeyBindings('doom')
     await app('/')
     leader()
-    press('m')
+    press('o')
     await wait(MENU_DELAY_MS + 50)
-    expect(panel()).toHaveTextContent('+subtree')
+    expect(panel()).toHaveTextContent('Open tasks')
     press('Backspace')
     expect(panel()).toHaveTextContent('+notes')
     press('Escape')
@@ -116,13 +117,15 @@ describe('Doom mode (issue #27)', () => {
     expect(store.tree.effectiveParent(A1)).not.toBe(A)
   })
 
-  it('a row key with no row says so', async () => {
+  it('on Open, Agenda and Log the leader has no row keys (issue #47)', async () => {
     setKeyBindings('doom')
-    await app('/open')
-    leader()
-    press('m')
-    press('t')
-    expect(document.querySelector('.echo-line')).toHaveTextContent('M-SPC m t: put the caret in a row first')
+    for (const route of ['/open', '/', '/log']) {
+      const { unmount } = await app(route)
+      leader()
+      press('m')
+      expect(document.querySelector('.echo-line')).toHaveTextContent('M-SPC m is undefined')
+      unmount()
+    }
   })
 
   it('a custom leader: C-SPC opens the menu and M-SPC no longer does', async () => {

@@ -89,7 +89,7 @@ describe('LogPage', () => {
     const { store } = await seeded()
     renderLog(store)
     const nav = screen.getByRole('navigation', { name: 'Views' })
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Agenda', 'Open', 'Log', 'Outline', '?', '⚙'])
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent || a.getAttribute('aria-label'))).toEqual(['Agenda', 'Open', 'Log', 'Outline', 'Keys', 'Settings'])
     expect(within(nav).getByRole('link', { name: 'Log' })).toHaveAttribute('aria-current', 'page')
   })
 

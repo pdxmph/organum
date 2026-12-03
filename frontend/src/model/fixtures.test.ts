@@ -17,6 +17,8 @@ import { runCommand, type Command, type Focus } from './commands'
 import { addDays, daysBetween, formatOrgTimestamp, logStamp, parseOrgTimestamp, setDatePart, type OrgTimestamp } from './orgDate'
 import { between } from './rank'
 import { parseTags } from './tags'
+import { readDate } from './readDate'
+import { fastKeys } from './todoStates'
 import { Tree } from './tree'
 import type { Node, Op } from './types'
 
@@ -201,6 +203,15 @@ describe('fixtures/orgdate', () => {
   it.each(f.logStamp)('logStamp($nowMs, $timeZone)', (c) => expect(logStamp(c.nowMs, c.timeZone)).toBe(c.out))
 })
 
+describe('fixtures/pickers', () => {
+  const f = load<{
+    readDate: Array<{ in: string; today: string; out: { date: string; time: string | null } | null }>
+    fastKeys: Array<{ states: string[]; out: string[] }>
+  }>('pickers/cases.json')
+  it.each(f.readDate)('readDate($in, $today)', (c) => expect(readDate(c.in, c.today)).toEqual(c.out))
+  it.each(f.fastKeys)('fastKeys($states)', (c) => expect(fastKeys(c.states)).toEqual(c.out))
+})
+
 describe('fixtures/tags', () => {
   const f = load<Array<{ in: string; out: string[] }>>('tags/cases.json')
   it.each(f)('parseTags($in)', (c) => expect(parseTags(c.in)).toEqual(c.out))
@@ -246,9 +257,16 @@ describe('fixtures/agenda', () => {
     const t = replay([...f.ops, ...cycleOps(f.cycle ?? [])])
     const seen = rebuildSeen(t, f.today, f.seenBefore ?? { agenda: [], open: [] })
     const keep = new Set((f.seenBefore?.open ?? []).map(([id]) => id))
+    // The fixture's cycles are the page's, and a seen state it gives directly stands for rows the
+    // page kept: those are the rows that may stay once closed.
+    const cycled = new Set([
+      ...(f.cycle ?? []).map(({ id }) => id),
+      ...(f.seenBefore?.open ?? []).map(([id]) => id),
+      ...(f.seenBefore?.agenda ?? []).map(([, { itemNodeId }]) => itemNodeId),
+    ])
     expect(plainJSON(sectionIds(agendaSections(t, f.today, f.days)))).toEqual(f.expect.sections)
     expect(plainJSON(groupIds(openGroups(t, keep)))).toEqual(f.expect.openGroups)
-    expect(plainJSON(viewIds(agendaView(t, f.today, seen.agenda)))).toEqual(f.expect.agendaView)
-    expect(plainJSON(viewIds(openView(t, seen.open)))).toEqual(f.expect.openView)
+    expect(plainJSON(viewIds(agendaView(t, f.today, seen.agenda, cycled)))).toEqual(f.expect.agendaView)
+    expect(plainJSON(viewIds(openView(t, seen.open, cycled)))).toEqual(f.expect.openView)
   })
 })

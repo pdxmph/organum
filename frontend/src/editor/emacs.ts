@@ -65,7 +65,27 @@ export type Scope = 'any' | 'title' | 'body' | 'anywhere'
  * label null: an alias the key reference doesn't list. whichKey: the which-key menu's wording where
  * it differs from the key reference's (an alias the reference leaves out can still be named there).
  */
-export type Binding = { sequence: EKey[]; target: Target; scope: Scope; label: string | null; whichKey?: string }
+export type Binding = {
+  sequence: EKey[]
+  target: Target
+  scope: Scope
+  label: string | null
+  whichKey?: string
+  section?: Section
+}
+
+/**
+ * What a key is for, which the which-key menu groups its entries by under small headings, so the
+ * menu teaches the keys by kind (issue #44). In the menu's order; an entry with none goes last.
+ */
+export const SECTIONS = ['Navigation', 'Structure', 'Tasks', 'Views', 'Editing', 'File', 'Help'] as const
+export type Section = (typeof SECTIONS)[number]
+
+/** Puts each binding in `section`, unless it names its own. */
+const inSection = <T extends { section?: Section }>(section: Section, list: T[]): T[] =>
+  list.map((x) => (x.section ? x : { ...x, section }))
+/** One binding in a section other than its block's. */
+const at = (section: Section, x: Binding): Binding => ({ ...x, section })
 
 /** The label the which-key menu shows for a binding (null: not listed). */
 export const menuLabel = (b: Binding) => b.whichKey ?? b.label
@@ -86,104 +106,117 @@ const b = (sequence: EKey[], target: Target, label: string | null, scope: Scope 
 /** Every binding, in the key reference's order, as the Mac's EMACS_BINDINGS (minus what the PWA has no feature for). */
 export const EMACS_BINDINGS: Binding[] = [
   // Structure
-  b([K('Tab')], opt('Period'), 'Fold / unfold the row (in a table: the next cell)'),
-  b([K('Tab', true)], opt('Period', true), 'Fold all; with nothing open, unfold all'),
-  b([M('Enter')], chord('Enter', { key: 'Enter' }), 'New row (splits mid-title)', 'title'),
-  b([M('Enter')], row('newRowAfter'), null, 'body'),
-  b([C('Enter')], row('newRowAfter'), 'New row after this one and its children'),
-  b([M('Enter', true)], opt('Enter', true), 'New row with the same TODO state'),
-  b([M('ArrowLeft')], chord('Tab', { key: 'Tab', shift: true }), 'Outdent (promote)', 'title'),
-  b([M('ArrowRight')], chord('Tab', { key: 'Tab' }), 'Indent (demote)', 'title'),
-  b([M('ArrowLeft', true)], chord('Tab', { key: 'Tab', shift: true }), null, 'title'),
-  b([M('ArrowRight', true)], chord('Tab', { key: 'Tab' }), null, 'title'),
-  b([M('ArrowUp')], opt('ArrowUp'), 'Move the row up'),
-  b([M('ArrowDown')], opt('ArrowDown'), 'Move the row down'),
-  b([Cc, C('x'), C('w')], opt('Backspace', true), 'Delete the row and its children (cut subtree)'),
-  b([Cc, C('w')], opt('KeyK', true), 'Teleport the row (refile)'),
-  b([Cc, Cx, C('s')], opt('KeyA', true), 'Archive the subtree; on an archived one, dearchive'),
-  b([Cc, K('$', true)], opt('KeyA', true), null),
-  b([Cc, K('4', true)], opt('KeyA', true), null),
-  b([Cc, Cx, K('a')], row('archiveTag'), 'Toggle the ARCHIVE tag (archive in place)'),
+  ...inSection('Structure', [
+    b([K('Tab')], opt('Period'), 'Fold / unfold the row (in a table: the next cell)'),
+    b([K('Tab', true)], opt('Period', true), 'Fold all; with nothing open, unfold all'),
+    b([M('Enter')], chord('Enter', { key: 'Enter' }), 'New row (splits mid-title)', 'title'),
+    b([M('Enter')], row('newRowAfter'), null, 'body'),
+    b([C('Enter')], row('newRowAfter'), 'New row after this one and its children'),
+    b([M('Enter', true)], opt('Enter', true), 'New row with the same TODO state'),
+    b([M('ArrowLeft')], chord('Tab', { key: 'Tab', shift: true }), 'Outdent (promote)', 'title'),
+    b([M('ArrowRight')], chord('Tab', { key: 'Tab' }), 'Indent (demote)', 'title'),
+    b([M('ArrowLeft', true)], chord('Tab', { key: 'Tab', shift: true }), null, 'title'),
+    b([M('ArrowRight', true)], chord('Tab', { key: 'Tab' }), null, 'title'),
+    b([M('ArrowUp')], opt('ArrowUp'), 'Move the row up'),
+    b([M('ArrowDown')], opt('ArrowDown'), 'Move the row down'),
+    b([Cc, C('x'), C('w')], opt('Backspace', true), 'Delete the row and its children (cut subtree)'),
+    b([Cc, C('w')], opt('KeyK', true), 'Teleport the row (refile)'),
+    b([Cc, Cx, C('s')], opt('KeyA', true), 'Archive the subtree; on an archived one, dearchive'),
+    b([Cc, K('$', true)], opt('KeyA', true), null),
+    b([Cc, K('4', true)], opt('KeyA', true), null),
+    b([Cc, Cx, K('a')], row('archiveTag'), 'Toggle the ARCHIVE tag (archive in place)'),
+  ]),
 
   // Tasks
-  b([Cc, C('t')], opt('KeyT'), 'Cycle TODO'),
-  b([K('ArrowRight', true)], row('todoForward'), 'TODO state forward', 'title'),
-  b([K('ArrowLeft', true)], row('todoBack'), 'TODO state back', 'title'),
-  b([K('ArrowUp', true)], row('priorityUp'), 'Priority up (none, B, A)', 'title'),
-  b([K('ArrowDown', true)], row('priorityDown'), 'Priority down (none, B, C)', 'title'),
-  b([Cc, K(','), K('a')], row('priorityA'), 'Priority A (C-c , then B, C, or SPC for none)', 'any', 'Priority A'),
-  b([Cc, K(','), K('b')], row('priorityB'), null, 'any', 'Priority B'),
-  b([Cc, K(','), K('c')], row('priorityC'), null, 'any', 'Priority C'),
-  b([Cc, K(','), K(' ')], row('priorityNone'), null, 'any', 'No priority'),
-  b([Cc, C('s')], opt('KeyK'), 'Schedule: the task picker'),
-  b([Cc, C('d')], opt('KeyK'), 'Deadline: the task picker'),
-  b([Cc, C('q')], opt('KeyK'), 'Tags: the task picker'),
-  b([Cc, C('c')], opt('KeyX'), 'Tick the checkbox at the caret; in a table, realign it'),
-  b([Cc, C('z')], opt('KeyJ'), 'Add a dated note'),
+  ...inSection('Tasks', [
+    b([Cc, C('t')], opt('KeyT'), 'Cycle TODO'),
+    b([K('ArrowRight', true)], row('todoForward'), 'TODO state forward', 'title'),
+    b([K('ArrowLeft', true)], row('todoBack'), 'TODO state back', 'title'),
+    b([K('ArrowUp', true)], row('priorityUp'), 'Priority up (none, B, A)', 'title'),
+    b([K('ArrowDown', true)], row('priorityDown'), 'Priority down (none, B, C)', 'title'),
+    b([Cc, K(','), K('a')], row('priorityA'), 'Priority A (C-c , then B, C, or SPC for none)', 'any', 'Priority A'),
+    b([Cc, K(','), K('b')], row('priorityB'), null, 'any', 'Priority B'),
+    b([Cc, K(','), K('c')], row('priorityC'), null, 'any', 'Priority C'),
+    b([Cc, K(','), K(' ')], row('priorityNone'), null, 'any', 'No priority'),
+    b([Cc, C('s')], opt('KeyS'), 'Schedule: the date picker'),
+    b([Cc, C('d')], opt('KeyD'), 'Deadline: the date picker'),
+    b([Cc, Cx, K('k')], opt('KeyK'), 'The task picker (state, priority, tags, dates)'),
+    b([Cc, C('q')], opt('KeyQ'), 'Tags: the tag picker'),
+    b([Cc, C('c')], opt('KeyX'), 'Tick the checkbox at the caret; in a table, realign it'),
+    b([Cc, C('z')], opt('KeyJ'), 'Add a dated note'),
+  ]),
 
   // Moving around
-  b([C('n')], { kind: 'line', dir: 'down' }, 'Next line, then the next row'),
-  b([C('p')], { kind: 'line', dir: 'up' }, 'Previous line, then the previous row'),
-  b([Cc, C('n')], row('nextHeading'), 'Next heading'),
-  b([Cc, C('p')], row('previousHeading'), 'Previous heading'),
-  b([Cc, C('f')], row('nextSibling'), 'Next heading, same level'),
-  b([Cc, C('b')], row('previousSibling'), 'Previous heading, same level'),
-  b([Cc, C('u')], row('parent'), 'Up to the parent heading'),
-  b([Cc, K("'")], chord('KeyO', { key: 'o', ctrl: true }), "Edit the row's body / back to the title"),
-  b([C('o')], chord('KeyO', { key: 'o', ctrl: true }), null),
-  b([Cc, C('o')], row('followLink'), 'Follow the link at the caret'),
-  b([Cc, K('&', true)], row('back'), 'Back (mark ring)'),
-  b([Cc, K('7', true)], row('back'), null),
-  b([Cx, K('n'), K('s')], chord('Enter', { key: 'Enter', meta: true }), 'Zoom into the row (narrow)'),
-  b([Cx, K('n'), K('w')], row('widen'), 'The whole outline (widen)'),
-  b([C('s')], opt('Slash', true), 'Find (search)'),
+  ...inSection('Navigation', [
+    b([C('n')], { kind: 'line', dir: 'down' }, 'Next line, then the next row'),
+    b([C('p')], { kind: 'line', dir: 'up' }, 'Previous line, then the previous row'),
+    b([Cc, C('n')], row('nextHeading'), 'Next heading'),
+    b([Cc, C('p')], row('previousHeading'), 'Previous heading'),
+    b([Cc, C('f')], row('nextSibling'), 'Next heading, same level'),
+    b([Cc, C('b')], row('previousSibling'), 'Previous heading, same level'),
+    b([Cc, C('u')], row('parent'), 'Up to the parent heading'),
+    b([Cc, K("'")], chord('KeyO', { key: 'o', ctrl: true }), "Edit the row's body / back to the title"),
+    b([C('o')], chord('KeyO', { key: 'o', ctrl: true }), null),
+    b([Cc, C('o')], row('followLink'), 'Follow the link at the caret'),
+    b([Cc, K('&', true)], row('back'), 'Back (mark ring)'),
+    b([Cc, K('7', true)], row('back'), null),
+    b([Cx, K('n'), K('s')], chord('Enter', { key: 'Enter', meta: true }), 'Zoom into the row (narrow)'),
+    b([Cx, K('n'), K('w')], row('widen'), 'The whole outline (widen)'),
+    b([C('s')], opt('Slash', true), 'Find (search)'),
+  ]),
 
   // Views
-  b([Cc, K('a'), K('a')], { kind: 'navigate', to: '/' }, 'The agenda'),
-  b([Cc, K('a'), K('t')], { kind: 'navigate', to: '/open' }, 'Open tasks (the global TODO list)'),
-  b([Cc, K('a'), K('l')], { kind: 'navigate', to: '/log' }, 'The log'),
-  b([Cc, K('a'), K('o')], { kind: 'navigate', to: '/outline' }, 'The outline'),
-  b([Cc, C('e')], opt('KeyP', true), 'Preview as a document (export)'),
+  ...inSection('Views', [
+    b([Cc, K('a'), K('a')], { kind: 'navigate', to: '/' }, 'The agenda'),
+    b([Cc, K('a'), K('t')], { kind: 'navigate', to: '/open' }, 'Open tasks (the global TODO list)'),
+    b([Cc, K('a'), K('l')], { kind: 'navigate', to: '/log' }, 'The log'),
+    b([Cc, K('a'), K('o')], { kind: 'navigate', to: '/outline' }, 'The outline'),
+    b([Cc, C('e')], opt('KeyP', true), 'Preview as a document (export)'),
+  ]),
 
   // Organon's own, under C-c C-x
-  b([Cc, Cx, K('z')], opt('KeyJ', true), "Show / hide the row's notes"),
-  b([Cc, Cx, C('z')], chord('KeyJ', { alt: true, ctrl: true }), "The row's notes in a panel"),
-  b([Cc, Cx, K('w')], opt('KeyW'), 'Writing mode'),
-  b([Cc, Cx, K('m')], opt('KeyM'), 'Calm / Full'),
-  b([Cc, Cx, K('t')], opt('KeyH', true), 'Next theme'),
+  ...inSection('Views', [
+    b([Cc, Cx, K('z')], opt('KeyJ', true), "Show / hide the row's notes"),
+    b([Cc, Cx, C('z')], chord('KeyJ', { alt: true, ctrl: true }), "The row's notes in a panel"),
+    b([Cc, Cx, K('w')], opt('KeyW'), 'Writing mode'),
+    b([Cc, Cx, K('m')], opt('KeyM'), 'Calm / Full'),
+    b([Cc, Cx, K('t')], opt('KeyH', true), 'Next theme'),
+  ]),
 
   // Editing
-  b([C('/')], opt('KeyZ'), 'Undo (also C-_ and C-x u)'),
-  b([C('-', true)], opt('KeyZ'), null),
-  b([C('_', true)], opt('KeyZ'), null),
-  b([Cx, K('u')], opt('KeyZ'), null, 'any', 'Undo'),
-  b([C('/', true)], opt('KeyZ', true), 'Redo'),
-  b([C('?', true)], opt('KeyZ', true), null),
-  b([M('f')], text('wordForward'), 'Forward a word'),
-  b([M('b')], text('wordBackward'), 'Back a word'),
-  b([M('d')], text('killWord'), 'Kill the next word'),
-  // Org's beginning-of-buffer and end-of-buffer: the view is the buffer (issue #8).
-  b([M('<', true)], row('documentStart'), 'Start of the view (the first row)'),
-  b([M(',', true)], row('documentStart'), null),
-  b([M('>', true)], row('documentEnd'), 'End of the view (the last row)'),
-  b([M('.', true)], row('documentEnd'), null),
-  b([Cx, C('s')], chord('KeyS', { key: 's', meta: true }), 'Save the outline as an .org file (Cmd+S)'),
-  b([Cx, C('w')], chord('KeyS', { key: 's', meta: true, shift: true }), 'Save As: a new .org file (Cmd+Shift+S)'),
-  b([C('h'), K('b')], opt('KeyH'), 'These keys (describe bindings)'),
+  ...inSection('Editing', [
+    b([C('/')], opt('KeyZ'), 'Undo (also C-_ and C-x u)'),
+    b([C('-', true)], opt('KeyZ'), null),
+    b([C('_', true)], opt('KeyZ'), null),
+    b([Cx, K('u')], opt('KeyZ'), null, 'any', 'Undo'),
+    b([C('/', true)], opt('KeyZ', true), 'Redo'),
+    b([C('?', true)], opt('KeyZ', true), null),
+    b([M('f')], text('wordForward'), 'Forward a word'),
+    b([M('b')], text('wordBackward'), 'Back a word'),
+    b([M('d')], text('killWord'), 'Kill the next word'),
+    // Org's beginning-of-buffer and end-of-buffer: the view is the buffer (issue #8).
+    at('Navigation', b([M('<', true)], row('documentStart'), 'Start of the view (the first row)')),
+    at('Navigation', b([M(',', true)], row('documentStart'), null)),
+    at('Navigation', b([M('>', true)], row('documentEnd'), 'End of the view (the last row)')),
+    at('Navigation', b([M('.', true)], row('documentEnd'), null)),
+    at('File', b([Cx, C('s')], chord('KeyS', { key: 's', meta: true }), 'Save the outline as an .org file (Cmd+S)')),
+    at('File', b([Cx, C('w')], chord('KeyS', { key: 's', meta: true, shift: true }), 'Save As: a new .org file (Cmd+Shift+S)')),
+    at('Help', b([C('h'), K('b')], opt('KeyH'), 'These keys (describe bindings)')),
+  ]),
 ]
 
 /** A named prefix for the which-key menu: `C-c` is "+org", the leader's `n` "+notes". */
-export type Group = { sequence: EKey[]; name: string }
+export type Group = { sequence: EKey[]; name: string; section?: Section }
 
 /** The Emacs prefixes, as which-key names them (the Mac's EMACS_GROUPS). */
 export const EMACS_GROUPS: Group[] = [
   { sequence: [Cc], name: '+org' },
-  { sequence: [Cc, Cx], name: '+organon' },
-  { sequence: [Cc, K(',')], name: '+priority' },
-  { sequence: [Cc, K('a')], name: '+agenda' },
+  { sequence: [Cc, Cx], name: '+organon', section: 'Views' },
+  { sequence: [Cc, K(',')], name: '+priority', section: 'Tasks' },
+  { sequence: [Cc, K('a')], name: '+agenda', section: 'Views' },
   { sequence: [Cx], name: '+ctl-x' },
-  { sequence: [Cx, K('n')], name: '+narrow' },
-  { sequence: [C('h')], name: '+help' },
+  { sequence: [Cx, K('n')], name: '+narrow', section: 'Navigation' },
+  { sequence: [C('h')], name: '+help', section: 'Help' },
 ]
 
 // --- The Doom leader (the Mac's DOOM_LEADER; issue #27) -----------------------------------------
@@ -191,8 +224,8 @@ export const EMACS_GROUPS: Group[] = [
 /** Doom's leader for non-evil users (doom-leader-alt-key): Option-Space. Settings can change it. */
 export const DEFAULT_LEADER: EKey = { key: ' ', alt: true }
 
-type LeaderKey = { keys: EKey[]; target: Target; label: string }
-const L = (keys: EKey[], target: Target, label: string): LeaderKey => ({ keys, target, label })
+type LeaderKey = { keys: EKey[]; target: Target; label: string; section: Section }
+const L = (keys: EKey[], target: Target, label: string, section: Section): LeaderKey => ({ keys, target, label, section })
 
 /**
  * The keys after the leader: Doom's menu layout mapped to Organon's commands, as on the Mac, minus
@@ -200,80 +233,82 @@ const L = (keys: EKey[], target: Target, label: string): LeaderKey => ({ keys, t
  * localleader (org-mode's keys).
  */
 const LEADER_KEYS: LeaderKey[] = [
-  L([K(' ')], opt('Slash', true), 'Search'),
-  L([K('.')], opt('Slash', true), 'Find a heading'),
-  L([K('/')], opt('Slash', true), 'Search'),
+  L([K(' ')], opt('Slash', true), 'Search', 'Navigation'),
+  L([K('.')], opt('Slash', true), 'Find a heading', 'Navigation'),
+  L([K('/')], opt('Slash', true), 'Search', 'Navigation'),
 
-  L([K('n'), K('a')], { kind: 'navigate', to: '/' }, 'Agenda'),
-  L([K('n'), K('t')], { kind: 'navigate', to: '/open' }, 'Open tasks'),
-  L([K('n'), K('l')], { kind: 'navigate', to: '/log' }, 'Log'),
+  L([K('n'), K('a')], { kind: 'navigate', to: '/' }, 'Agenda', 'Views'),
+  L([K('n'), K('t')], { kind: 'navigate', to: '/open' }, 'Open tasks', 'Views'),
+  L([K('n'), K('l')], { kind: 'navigate', to: '/log' }, 'Log', 'Views'),
 
-  L([K('o'), K('a')], { kind: 'navigate', to: '/' }, 'Agenda'),
-  L([K('o'), K('t')], { kind: 'navigate', to: '/open' }, 'Open tasks'),
-  L([K('o'), K('l')], { kind: 'navigate', to: '/log' }, 'Log'),
-  L([K('o'), K('o')], { kind: 'navigate', to: '/outline' }, 'Outline'),
-  L([K('o'), K('p')], opt('KeyP', true), 'Preview as a document'),
+  L([K('o'), K('a')], { kind: 'navigate', to: '/' }, 'Agenda', 'Views'),
+  L([K('o'), K('t')], { kind: 'navigate', to: '/open' }, 'Open tasks', 'Views'),
+  L([K('o'), K('l')], { kind: 'navigate', to: '/log' }, 'Log', 'Views'),
+  L([K('o'), K('o')], { kind: 'navigate', to: '/outline' }, 'Outline', 'Views'),
+  L([K('o'), K('p')], opt('KeyP', true), 'Preview as a document', 'Views'),
 
-  L([K('m'), K('t')], opt('KeyT'), 'Cycle TODO'),
-  L([K('m'), K('p'), K('a')], row('priorityA'), 'Priority A'),
-  L([K('m'), K('p'), K('b')], row('priorityB'), 'Priority B'),
-  L([K('m'), K('p'), K('c')], row('priorityC'), 'Priority C'),
-  L([K('m'), K('p'), K(' ')], row('priorityNone'), 'No priority'),
-  L([K('m'), K('d'), K('s')], opt('KeyK'), 'Schedule'),
-  L([K('m'), K('d'), K('d')], opt('KeyK'), 'Deadline'),
-  L([K('m'), K('q')], opt('KeyK'), 'Tags'),
-  L([K('m'), K('r')], opt('KeyK', true), 'Refile (teleport)'),
-  L([K('m'), K('x')], opt('KeyX'), 'Tick the checkbox'),
-  L([K('m'), K('z')], opt('KeyJ'), 'Add a dated note'),
-  L([K('m'), K('l')], row('followLink'), 'Follow the link'),
-  L([K('m'), K("'")], chord('KeyO', { key: 'o', ctrl: true }), 'Edit the body / back to the title'),
-  L([K('m'), K('s'), K('n')], chord('Enter', { key: 'Enter', meta: true }), 'Narrow (zoom in)'),
-  L([K('m'), K('s'), K('w')], row('widen'), 'Widen (the whole outline)'),
-  L([K('m'), K('s'), K('h')], row('promote'), 'Promote (outdent)'),
-  L([K('m'), K('s'), K('l')], row('demote'), 'Demote (indent)'),
-  L([K('m'), K('s'), K('k')], opt('ArrowUp'), 'Move up'),
-  L([K('m'), K('s'), K('j')], opt('ArrowDown'), 'Move down'),
-  L([K('m'), K('s'), K('d')], opt('Backspace', true), 'Delete the subtree'),
-  L([K('m'), K('s'), K('A', true)], opt('KeyA', true), 'Archive / dearchive the subtree'),
-  L([K('m'), K('s'), K('a')], row('archiveTag'), 'Toggle the ARCHIVE tag'),
-  L([K('m'), K('A', true)], opt('KeyA', true), 'Archive / dearchive the subtree'),
+  L([K('m'), K('t')], opt('KeyT'), 'Cycle TODO', 'Tasks'),
+  L([K('m'), K('p'), K('a')], row('priorityA'), 'Priority A', 'Tasks'),
+  L([K('m'), K('p'), K('b')], row('priorityB'), 'Priority B', 'Tasks'),
+  L([K('m'), K('p'), K('c')], row('priorityC'), 'Priority C', 'Tasks'),
+  L([K('m'), K('p'), K(' ')], row('priorityNone'), 'No priority', 'Tasks'),
+  L([K('m'), K('d'), K('s')], opt('KeyS'), 'Schedule', 'Tasks'),
+  L([K('m'), K('d'), K('d')], opt('KeyD'), 'Deadline', 'Tasks'),
+  L([K('m'), K('q')], opt('KeyQ'), 'Tags', 'Tasks'),
+  L([K('m'), K('T', true)], opt('KeyT', true), 'Pick the state', 'Tasks'),
+  L([K('m'), K('k')], opt('KeyK'), 'The task picker', 'Tasks'),
+  L([K('m'), K('r')], opt('KeyK', true), 'Refile (teleport)', 'Structure'),
+  L([K('m'), K('x')], opt('KeyX'), 'Tick the checkbox', 'Tasks'),
+  L([K('m'), K('z')], opt('KeyJ'), 'Add a dated note', 'Tasks'),
+  L([K('m'), K('l')], row('followLink'), 'Follow the link', 'Navigation'),
+  L([K('m'), K("'")], chord('KeyO', { key: 'o', ctrl: true }), 'Edit the body / back to the title', 'Navigation'),
+  L([K('m'), K('s'), K('n')], chord('Enter', { key: 'Enter', meta: true }), 'Narrow (zoom in)', 'Navigation'),
+  L([K('m'), K('s'), K('w')], row('widen'), 'Widen (the whole outline)', 'Navigation'),
+  L([K('m'), K('s'), K('h')], row('promote'), 'Promote (outdent)', 'Structure'),
+  L([K('m'), K('s'), K('l')], row('demote'), 'Demote (indent)', 'Structure'),
+  L([K('m'), K('s'), K('k')], opt('ArrowUp'), 'Move up', 'Structure'),
+  L([K('m'), K('s'), K('j')], opt('ArrowDown'), 'Move down', 'Structure'),
+  L([K('m'), K('s'), K('d')], opt('Backspace', true), 'Delete the subtree', 'Structure'),
+  L([K('m'), K('s'), K('A', true)], opt('KeyA', true), 'Archive / dearchive the subtree', 'Structure'),
+  L([K('m'), K('s'), K('a')], row('archiveTag'), 'Toggle the ARCHIVE tag', 'Structure'),
+  L([K('m'), K('A', true)], opt('KeyA', true), 'Archive / dearchive the subtree', 'Structure'),
 
-  L([K('f'), K('s')], chord('KeyS', { key: 's', meta: true }), 'Save'),
-  L([K('f'), K('S', true)], chord('KeyS', { key: 's', meta: true, shift: true }), 'Save As'),
+  L([K('f'), K('s')], chord('KeyS', { key: 's', meta: true }), 'Save', 'File'),
+  L([K('f'), K('S', true)], chord('KeyS', { key: 's', meta: true, shift: true }), 'Save As', 'File'),
 
-  L([K('t'), K('w')], opt('KeyW'), 'Writing mode'),
-  L([K('t'), K('m')], opt('KeyM'), 'Calm / Full'),
-  L([K('t'), K('t')], opt('KeyH', true), 'Next theme'),
-  L([K('t'), K('n')], opt('KeyJ', true), "The row's notes"),
+  L([K('t'), K('w')], opt('KeyW'), 'Writing mode', 'Views'),
+  L([K('t'), K('m')], opt('KeyM'), 'Calm / Full', 'Views'),
+  L([K('t'), K('t')], opt('KeyH', true), 'Next theme', 'Views'),
+  L([K('t'), K('n')], opt('KeyJ', true), "The row's notes", 'Views'),
 
-  L([K('b'), K('[')], { kind: 'history', delta: -1 }, 'Back'),
-  L([K('b'), K(']')], { kind: 'history', delta: 1 }, 'Forward'),
-  L([K('b'), K('p')], opt('BracketLeft', true), 'Previous view'),
-  L([K('b'), K('n')], opt('BracketRight', true), 'Next view'),
+  L([K('b'), K('[')], { kind: 'history', delta: -1 }, 'Back', 'Navigation'),
+  L([K('b'), K(']')], { kind: 'history', delta: 1 }, 'Forward', 'Navigation'),
+  L([K('b'), K('p')], opt('BracketLeft', true), 'Previous view', 'Navigation'),
+  L([K('b'), K('n')], opt('BracketRight', true), 'Next view', 'Navigation'),
 
-  L([K('h'), K('b')], opt('KeyH'), 'These keys'),
+  L([K('h'), K('b')], opt('KeyH'), 'These keys', 'Help'),
 ]
 
-const LEADER_GROUPS: { keys: EKey[]; name: string }[] = [
-  { keys: [K('n')], name: '+notes' },
-  { keys: [K('o')], name: '+open' },
+const LEADER_GROUPS: { keys: EKey[]; name: string; section?: Section }[] = [
+  { keys: [K('n')], name: '+notes', section: 'Views' },
+  { keys: [K('o')], name: '+open', section: 'Views' },
   { keys: [K('m')], name: '+org' },
-  { keys: [K('m'), K('p')], name: '+priority' },
-  { keys: [K('m'), K('d')], name: '+date' },
-  { keys: [K('m'), K('s')], name: '+subtree' },
-  { keys: [K('f')], name: '+file' },
-  { keys: [K('t')], name: '+toggle' },
-  { keys: [K('b')], name: '+buffer' },
-  { keys: [K('h')], name: '+help' },
+  { keys: [K('m'), K('p')], name: '+priority', section: 'Tasks' },
+  { keys: [K('m'), K('d')], name: '+date', section: 'Tasks' },
+  { keys: [K('m'), K('s')], name: '+subtree', section: 'Structure' },
+  { keys: [K('f')], name: '+file', section: 'File' },
+  { keys: [K('t')], name: '+toggle', section: 'Views' },
+  { keys: [K('b')], name: '+buffer', section: 'Navigation' },
+  { keys: [K('h')], name: '+help', section: 'Help' },
 ]
 
 /** The leader's bindings, from anywhere, under `leader`. */
 export const doomLeader = (leader: EKey = DEFAULT_LEADER): Binding[] =>
-  LEADER_KEYS.map((l) => ({ sequence: [leader, ...l.keys], target: l.target, scope: 'anywhere', label: l.label }))
+  LEADER_KEYS.map((l) => ({ sequence: [leader, ...l.keys], target: l.target, scope: 'anywhere', label: l.label, section: l.section }))
 
 /** The leader's groups, as which-key names them. */
 export const doomGroups = (leader: EKey = DEFAULT_LEADER): Group[] =>
-  LEADER_GROUPS.map((g) => ({ sequence: [leader, ...g.keys], name: g.name }))
+  LEADER_GROUPS.map((g) => ({ sequence: [leader, ...g.keys], name: g.name, section: g.section }))
 
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'OS', 'Dead', 'Process', ''])
 
@@ -294,7 +329,7 @@ export function leaderProblem(k: EKey & { meta?: boolean }): string | null {
 }
 
 /** One line of the which-key menu: the next key and what it does, or the group it opens. */
-export type WhichKeyEntry = { key: string; label: string; isGroup: boolean }
+export type WhichKeyEntry = { key: string; label: string; isGroup: boolean; section?: Section }
 
 /** What a press comes to. */
 export type Resolution =
@@ -315,8 +350,11 @@ const same = (a: EKey, b: EKey) => a.key === b.key && !!a.ctrl === !!b.ctrl && !
 /** A single-character key lowercased, as the bindings are written. */
 const normalized = (k: EKey): EKey => (k.key.length === 1 ? { ...k, key: k.key.toLowerCase() } : k)
 
-/** Where keys land: a row's title or body, or a page with no row focused (the Agenda, Settings, ...). */
-export type Field = 'title' | 'body' | 'page'
+/**
+ * Where keys land: a row's title or body; `page`, the outline with no row focused; `view`, a page that
+ * isn't the outline (the Agenda, Open, Log, Help, Settings, Preview), where no row or outline key applies.
+ */
+export type Field = 'title' | 'body' | 'page' | 'view'
 
 /**
  * The Opt chords the app shell runs with no row focused: the key reference, density, theme, search,
@@ -344,8 +382,26 @@ export function onPage(target: Target): boolean {
   return !!c.alt && !c.ctrl && !c.meta && SHELL_CHORDS.has(`${c.shift ? 'Shift+' : ''}${c.code}`)
 }
 
-const covers = (b: Binding, field: Field) =>
-  b.scope === 'anywhere' || (field === 'page' ? b.scope === 'any' && onPage(b.target) : b.scope === 'any' || b.scope === field)
+/** The shell's chords that act only on the outline: Preview, Writing mode, fold all. */
+const OUTLINE_CHORDS = new Set(['Shift+KeyP', 'KeyW', 'Shift+Period'])
+
+/**
+ * Can this binding run on a page that isn't the outline (issue #47)? What runs with no row, minus the
+ * outline's own chords.
+ */
+export function onView(target: Target): boolean {
+  if (!onPage(target)) return false
+  if (target.kind !== 'chord') return true
+  const c = target.chord
+  return !(c.alt && OUTLINE_CHORDS.has(`${c.shift ? 'Shift+' : ''}${c.code}`))
+}
+
+const covers = (b: Binding, field: Field) => {
+  // A view offers only what runs there, the leader's keys included: which-key lists no key that would fail.
+  if (field === 'view') return (b.scope === 'any' || b.scope === 'anywhere') && onView(b.target)
+  if (b.scope === 'anywhere') return true
+  return field === 'page' ? b.scope === 'any' && onPage(b.target) : b.scope === 'any' || b.scope === field
+}
 
 const startsWith = (seq: EKey[], prefix: EKey[]) => prefix.length <= seq.length && prefix.every((k, i) => same(normalized(seq[i]), k))
 
@@ -446,12 +502,12 @@ export class EmacsKeymap {
       if (seen.some((k) => same(k, nextKey))) continue
       const next = [...this.pending, nextKey]
       const isGroup = live.some((b) => b.sequence.length > n + 1 && startsWith(b.sequence, next))
-      const label = isGroup
-        ? (this.groups.find((g) => g.sequence.length === next.length && startsWith(g.sequence, next))?.name ?? '+prefix')
-        : menuLabel(binding)
+      const group = isGroup ? this.groups.find((g) => g.sequence.length === next.length && startsWith(g.sequence, next)) : undefined
+      const label = isGroup ? (group?.name ?? '+prefix') : menuLabel(binding)
       if (label === null) continue
       seen.push(nextKey)
-      out.push({ key: emacsNotation([nextKey]), label, isGroup })
+      const section = isGroup ? group?.section : binding.section
+      out.push(section ? { key: emacsNotation([nextKey]), label, isGroup, section } : { key: emacsNotation([nextKey]), label, isGroup })
     }
     return out
   }

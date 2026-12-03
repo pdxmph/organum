@@ -16,7 +16,8 @@ describe('web app manifest', () => {
   })
 
   it('uses the light theme tokens for its colours', () => {
-    const css = readFileSync(resolve(__dirname, 'index.css'), 'utf8')
+    // Paper's light background, from its generated tokens (design/themes/paper.json).
+    const css = readFileSync(resolve(__dirname, 'themes.css'), 'utf8')
     const bg = /--color-background:\s*(#[0-9a-f]{6})/i.exec(css)![1]
     expect(manifest.background_color).toBe(bg)
     expect(manifest.theme_color).toBe(bg)

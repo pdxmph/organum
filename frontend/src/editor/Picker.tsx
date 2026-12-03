@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { parseOrgTimestamp, setDatePart } from '@/model/orgDate'
 import { allStates } from '@/model/todoStates'
 import { PRIORITIES, type Node } from '@/model/types'
@@ -7,10 +7,7 @@ import { wasArchived } from '@/model/archive'
 import { useCoarsePointer } from './coarsePointer'
 import { archive } from './editorActions'
 import { parseTags } from './tags'
-
-/** Space kept between the popover and the row, and between it and the viewport's edges, in px. */
-const GAP = 4
-const MARGIN = 8
+import { useRowAnchor } from './anchor'
 
 type Props = { nodeId: string; onClose: () => void }
 
@@ -28,24 +25,7 @@ export function Picker({ nodeId, onClose }: Props) {
   const overToolbar = useStore(store, (s) => s.focus !== null)
   const ref = useRef<HTMLDivElement>(null)
 
-  // Under the row's line, read once on open, kept inside the viewport (above
-  // the row when there is no room below). Written to the element before the
-  // first paint, not through state: a hidden first render could not take focus.
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (coarse || !el) return
-    // The row's line, or the zoomed heading's when the picker is for the zoomed node.
-    const line = document.querySelector(`[data-node-id="${nodeId}"] .row-line, [data-zoom-id="${nodeId}"] .row-line`)
-    if (!line) return
-    const row = line.getBoundingClientRect()
-    const { width, height } = el.getBoundingClientRect()
-    let top = row.bottom + GAP
-    if (top + height > window.innerHeight - MARGIN) top = Math.max(MARGIN, row.top - GAP - height)
-    const left = Math.max(MARGIN, Math.min(row.left, window.innerWidth - MARGIN - width))
-    el.style.top = `${top}px`
-    el.style.left = `${left}px`
-    // Once on open (Outline keys the picker by its node); the popover does not follow scrolling.
-  }, [coarse, nodeId])
+  useRowAnchor(ref, nodeId, coarse)
 
   // Focus comes into the picker (store.focus stays on the row), so Escape and Tab work here.
   useEffect(() => {

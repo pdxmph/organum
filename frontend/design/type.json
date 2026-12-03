@@ -1,0 +1,22 @@
+{
+  "$comment": "Organon's type spec (Direction A, Writer; 2026-12-02). The one source for the PWA's CSS (src/type.css) and the Apple apps' Swift (OrganonType.swift): run `npm run gen:type` after a change. Families are stacks; sizes are rem of the app's base (18px desktop, 17px phone on the web; 17pt on Apple, Dynamic Type relative to .body).",
+  "families": {
+    "heading": { "css": "\"New York\", ui-serif, \"Source Serif 4\", Georgia, serif", "swift": "serif", "role": "headings: the zoom heading, top-level rows, agenda days, writing and preview headings" },
+    "read": { "css": "\"iA Writer Quattro\", ui-sans-serif, system-ui, sans-serif", "swift": "iAWriterQuattroV", "role": "reading: row titles, notes, log notes, prose" },
+    "ui": { "css": "system-ui, -apple-system, \"Segoe UI\", sans-serif", "swift": "system", "role": "chrome: nav, chips, stamps, crumbs, cookies, tags, settings, help" },
+    "mono": { "css": "ui-monospace, \"SF Mono\", Menlo, monospace", "swift": "monospaced", "role": "keys, inline code, org tables, the echo line" }
+  },
+  "weights": { "heading": 600, "strong": 600, "chip": 600 },
+  "sizes": {
+    "display": { "rem": 1.953, "leading": 1.15, "tracking": -0.005, "family": "heading", "role": "Writing mode's title" },
+    "title": { "rem": 1.563, "leading": 1.25, "tracking": -0.005, "family": "heading", "role": "the zoom heading; Writing's first-level headings" },
+    "heading": { "rem": 1.25, "leading": 1.3, "tracking": -0.005, "family": "heading", "role": "top-level rows, agenda days, Writing's second level" },
+    "body": { "rem": 1, "leading": 1.6, "tracking": 0, "family": "read", "role": "row titles, agenda titles" },
+    "prose": { "rem": 1.06, "leading": 1.7, "tracking": 0, "family": "read", "role": "Writing mode's prose" },
+    "note": { "em": 0.85, "leading": 1.5, "tracking": 0, "family": "read", "role": "row notes and log notes, relative to the row" },
+    "ui": { "rem": 0.85, "leading": 1.5, "tracking": 0, "family": "ui", "role": "nav, settings, help" },
+    "caption": { "em": 0.8, "leading": 1.5, "tracking": 0, "family": "ui", "role": "stamps, crumbs, tags, cookies, relative to the row" },
+    "chip": { "em": 0.68, "leading": 1.4, "tracking": 0.06, "family": "ui", "transform": "uppercase", "role": "state chips" }
+  },
+  "measure": { "prose": "64ch" }
+}

@@ -38,6 +38,10 @@ export type KeyAction =
   | 'undo'
   | 'redo'
   | 'openPicker'
+  | 'pickScheduled'
+  | 'pickDeadline'
+  | 'pickTags'
+  | 'pickState'
   | 'teleport'
   | 'archive'
   | 'addNote'
@@ -48,7 +52,6 @@ export type KeyAction =
   | 'markupBold'
   | 'markupItalic'
   | 'markupCode'
-  | 'blur'
   | null
 
 export type Keys = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'altKey' | 'shiftKey' | 'ctrlKey'>
@@ -65,6 +68,9 @@ export const OPT_CODES: ReadonlySet<string> = new Set([
   'Digit3',
   'KeyT',
   'KeyK',
+  'KeyS',
+  'KeyD',
+  'KeyQ',
   'KeyJ',
   'KeyZ',
   'Backspace',
@@ -157,8 +163,9 @@ export function keyToCommand(e: Keys, ctx: KeyContext): KeyAction {
     case 'AArrowDown':
       return { type: 'moveDown', id, caret: { field, offset: ctx.offset } }
     case 'Escape':
-      // The zoomed heading's title isn't editable: Escape just leaves its body.
-      if (ctx.zoomHeader) return 'blur'
+      // Up one rung (issue #70): a body to its title, a title out of the zoom. The zoomed
+      // heading's own prose has no title in its view, so it zooms out (onto that heading).
+      if (ctx.zoomHeader) return 'zoomOut'
       return field === 'body' ? 'leaveBody' : 'zoomOut'
     case 'APeriod': {
       if (!ctx.hasChildren) return null
@@ -188,6 +195,15 @@ export function keyToCommand(e: Keys, ctx: KeyContext): KeyAction {
       return ctx.isOnlyRow ? null : { type: 'deleteNode', id }
     case 'AKeyK':
       return 'openPicker'
+    // The focused pickers (issue #72): one field each.
+    case 'AKeyS':
+      return 'pickScheduled'
+    case 'AKeyD':
+      return 'pickDeadline'
+    case 'AKeyQ':
+      return 'pickTags'
+    case 'ASKeyT':
+      return 'pickState'
     case 'ASKeyK':
       return 'teleport'
     case 'ASKeyA':

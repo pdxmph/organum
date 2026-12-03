@@ -1,7 +1,9 @@
 import type { NavigateFunction } from 'react-router-dom'
 import { openFoldable, type Focus } from '@/model/commands'
-import { isNoteFocus, type EditorFocus, type Store } from '@/store/store'
+import { isNoteFocus, type EditorFocus, type PickerKind, type Store } from '@/store/store'
 import { liveLog } from '@/model/log'
+import { wasArchived } from '@/model/archive'
+import { flashEcho, undoKeyLabel } from './emacsMode'
 import { readPlainText, toDomText } from './bodyText'
 import { getCaretOffset, setCaretOffset } from './caret'
 
@@ -116,12 +118,31 @@ export function openHeading(store: Store, navigate: NavigateFunction, id: string
   return true
 }
 
-/** Up to the zoomed node's parent (the root from a top-level zoom). */
-export function zoomOut({ store, navigate }: ActionContext): boolean {
+/**
+ * Up to the zoomed node's parent (the root from a top-level zoom). From the zoomed heading's own
+ * prose (Writing mode's zoom header), the caret lands at the end of that heading's title, as
+ * `zoomOutToHeading` does: the prose has no row of its own in the view above (issue #70).
+ */
+export function zoomOut({ store, navigate, focus }: ActionContext): boolean {
+  if (focus.id === store.zoomId) return zoomOutToHeading(store, navigate)
   const zoomId = store.zoomId
   if (zoomId === null) return false
   const parentId = store.tree.nodes.has(zoomId) ? store.tree.effectiveParent(zoomId) : null
   navigate(parentId === null ? '/outline' : `/n/${parentId}`)
+  return true
+}
+
+/**
+ * Up to the zoomed node's parent, the caret at the end of the heading just left (issue #70):
+ * Escape from the zoomed heading's prose, and Escape with no row focused. False at the root.
+ */
+export function zoomOutToHeading(store: Store, navigate: NavigateFunction): boolean {
+  const zoomId = store.zoomId
+  if (zoomId === null) return false
+  const node = store.tree.nodes.get(zoomId)
+  const parentId = node ? store.tree.effectiveParent(zoomId) : null
+  navigate(parentId === null ? '/outline' : `/n/${parentId}`)
+  if (node && store.tree.isLive(zoomId)) store.setFocus({ id: zoomId, field: 'title', offset: node.title.length })
   return true
 }
 
@@ -235,14 +256,26 @@ export function focusAfterMove(store: Store, id: string): Focus | null | undefin
 
 /**
  * Archive (issue #38): archives the focused row, or dearchives it when it was archived
- * (Opt+Shift+A, C-c C-x C-s); `toggleArchiveTag` tags it in place (C-c C-x a). When the row
- * leaves the view the caret holds its place, on the row after it, as after a teleport.
+ * (Opt+Shift+A, C-c C-x C-s); `toggleArchiveTag` tags it in place (C-c C-x a). An archive or
+ * dearchive moves the row, and the caret holds its place, on the row after it, as after a
+ * teleport, even when the row lands somewhere still on screen (an open Archive heading); the
+ * echo line says where it went and how to undo (issue #45). A tag toggle, which leaves the row
+ * where it is, moves the caret only when the row folds out of the view.
  */
 export function archive({ store, focus }: Pick<ActionContext, 'store' | 'focus'>, type: 'archiveOrRestore' | 'toggleArchiveTag' = 'archiveOrRestore'): boolean {
   const next = focusAfterMove(store, focus.id)
+  const parentBefore = store.tree.effectiveParent(focus.id)
   if (store.dispatch({ type, id: focus.id }) === null) return false
+  const parentAfter = store.tree.effectiveParent(focus.id)
+  const moved = parentAfter !== parentBefore
   const shown = store.tree.visibleRows(store.zoomId).some((r) => r.node.id === focus.id)
-  if (!shown && next !== undefined) store.setFocus(next)
+  if ((moved || !shown) && next !== undefined) store.setFocus(next)
+  if (moved) {
+    const node = store.tree.nodes.get(focus.id)
+    const parent = parentAfter === null ? null : store.tree.nodes.get(parentAfter)
+    const where = node && wasArchived(node) ? `Archived under ${parent?.title || 'Archive'}` : parent ? `Back under ${parent.title || 'an untitled heading'}` : 'Back at the top level'
+    flashEcho(`${where} · ${undoKeyLabel()} to undo`)
+  }
   return true
 }
 
@@ -269,6 +302,12 @@ export function addNote({ store, focus }: { store: Store; focus: EditorFocus | n
 /** Opens the task picker for the focused row. */
 export function openPicker({ store, focus }: ActionContext): boolean {
   store.setPicker(focus.id)
+  return true
+}
+
+/** Opens one focused picker for the focused row (issue #72): Opt+S scheduled, Opt+D deadline, Opt+Q tags, Opt+Shift+T state. */
+export function openFocusedPicker({ store, focus }: ActionContext, kind: Exclude<PickerKind, 'task'>): boolean {
+  store.setPicker(focus.id, kind)
   return true
 }
 

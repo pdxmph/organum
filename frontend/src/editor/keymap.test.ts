@@ -230,7 +230,8 @@ describe('keyToCommand', () => {
     })
 
     it('word motion and dead keys stay with the browser', () => {
-      for (const code of ['KeyF', 'KeyB', 'KeyD', 'KeyE', 'KeyN', 'KeyU', 'KeyI', 'Backquote']) {
+      // Opt+D is the deadline picker's since issue #72 (Mike's choice); Opt+F and Opt+B stay.
+      for (const code of ['KeyF', 'KeyB', 'KeyE', 'KeyN', 'KeyU', 'KeyI', 'Backquote']) {
         expect(keyToCommand(opt(code), ctx())).toBeNull()
         expect(ownsKey(opt(code))).toBe(false)
       }
@@ -240,8 +241,17 @@ describe('keyToCommand', () => {
 
     it('OPT_CODES lists the codes the row binds', () => {
       expect([...OPT_CODES].sort()).toEqual(
-        ['Backspace', 'Digit1', 'Digit2', 'Digit3', 'Enter', 'KeyJ', 'KeyK', 'KeyT', 'KeyZ', 'Period'].sort(),
+        ['Backspace', 'Digit1', 'Digit2', 'Digit3', 'Enter', 'KeyD', 'KeyJ', 'KeyK', 'KeyQ', 'KeyS', 'KeyT', 'KeyZ', 'Period'].sort(),
       )
+    })
+
+    it('opens the focused pickers (issue #72)', () => {
+      expect(keyToCommand(opt('KeyS'), ctx())).toBe('pickScheduled')
+      expect(keyToCommand(opt('KeyD'), ctx())).toBe('pickDeadline')
+      expect(keyToCommand(opt('KeyQ'), ctx())).toBe('pickTags')
+      expect(keyToCommand(opt('KeyT', { shiftKey: true }), ctx())).toBe('pickState')
+      expect(keyToCommand(opt('KeyT'), ctx())).toEqual({ type: 'cycleTodo', id: ctx().node.id })
+      for (const code of ['KeyS', 'KeyD', 'KeyQ']) expect(ownsKey(opt(code))).toBe(true)
     })
   })
 
@@ -401,7 +411,7 @@ describe('Writing mode keys', () => {
     expect(keyToCommand(key('b', { metaKey: true, shiftKey: true }), ctx())).toBeNull()
   })
 
-  it('Escape in the zoomed heading\'s body leaves the field', () => {
-    expect(keyToCommand(key('Escape'), w({ field: 'body', zoomHeader: true }))).toBe('blur')
+  it('Escape in the zoomed heading\'s body zooms out (issue #70)', () => {
+    expect(keyToCommand(key('Escape'), w({ field: 'body', zoomHeader: true }))).toBe('zoomOut')
   })
 })

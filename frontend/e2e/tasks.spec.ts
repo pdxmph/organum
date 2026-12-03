@@ -162,3 +162,44 @@ test('the agenda: a task due today shows under Today, opens in the outline, and 
   const group = page.locator('section', { has: page.getByRole('heading', { level: 2, name: 'Project' }) })
   await expect(group.locator(`.agenda-row[data-node-id="${taskId}"] .agenda-title`)).toHaveText('Call the bank')
 })
+
+// The focused pickers (issue #72): one field each, Enter sets, Escape leaves it alone.
+test('Opt+D opens the deadline picker under the row; a typed date sets on Enter, the caret back', async ({ page }) => {
+  await page.keyboard.type('buy milk')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Alt+KeyD')
+  const dialog = page.getByRole('dialog', { name: 'Deadline: buy milk' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Deadline' })).toBeFocused()
+
+  const line = await row(page).locator('.row-line').boundingBox()
+  const box = await dialog.boundingBox()
+  expect(box!.y).toBeGreaterThanOrEqual(line!.y + line!.height)
+
+  await page.keyboard.type('2026-12-15 2pm')
+  await expect(dialog.getByText('Tue 15 Dec 2026, 14:00', { exact: false })).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toHaveCount(0)
+  expect(await caret(page)).toEqual({ row: 'buy milk', field: 'title', offset: 7 })
+  await page.keyboard.press('Alt+KeyD')
+  await expect(page.getByRole('textbox', { name: 'Deadline' })).toHaveValue('2026-12-15 14:00')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/outline$/)
+})
+
+test('Opt+Q sets tags, Opt+Shift+T a state by its letter', async ({ page }) => {
+  await page.keyboard.type('buy milk')
+  await page.keyboard.press('Alt+KeyQ')
+  await page.keyboard.type('errand home')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(row(page)).toContainText('errand')
+  await expect(row(page)).toContainText('home')
+
+  await page.keyboard.press('Alt+Shift+KeyT')
+  await expect(page.getByRole('listbox', { name: 'States' })).toBeFocused()
+  await page.keyboard.press('n')
+  await expect(chip(page)).toHaveText('NEXT')
+  expect((await caret(page)).field).toBe('title')
+})

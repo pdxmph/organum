@@ -18,7 +18,7 @@ import { toggleWriting, writingAt } from "@/writing/mode";
 import { flashEcho, onEmacsPageKey } from "@/editor/emacsMode";
 import { WritingLayoutContext, useWritingLayoutState } from "@/writing/layout";
 import { SearchPalette } from "@/search/SearchPalette";
-import { closePanel, foldAllToggle } from "@/editor/editorActions";
+import { closePanel, foldAllToggle, zoomOutToHeading } from "@/editor/editorActions";
 import { isPopNotes } from "@/editor/keymap";
 import { Outline } from "@/editor/Outline";
 import { SignedOutNotice } from "@/server";
@@ -102,10 +102,10 @@ export default function App() {
   // Emacs keys with no row focused (issue #11): the views, search and the key reference from any page.
   // Capture phase, so a prefix's next key never reaches Organon's own handling first.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => onEmacsPageKey(e, navigate);
+    const onKey = (e: KeyboardEvent) => onEmacsPageKey(e, navigate, isOutlineRoute(pathname));
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [navigate]);
+  }, [navigate, pathname]);
 
   // Keys from anywhere, all Opt chords matched on e.code (Opt rewrites e.key: a is å). The apps bind
   // nothing on Cmd, so Ctrl and Cmd return at once. Opt+A agenda, Opt+P open tasks (Opt+O is taken system-wide on Mike's Mac), Opt+L the list
@@ -129,6 +129,21 @@ export default function App() {
       if (e.key === "Escape" && !e.defaultPrevented && active instanceof HTMLElement && active.closest(".notes-panel")) {
         e.preventDefault();
         closePanel(store, { toNote: false });
+        return;
+      }
+      // Escape with no field holding the keyboard, on the outline (issue #70): up one rung, as from a
+      // row's title. The notes panel closes first; zoomed, the view goes up a level with the caret on
+      // the heading it left. Not under the key panel, search, or the outline's dialogs: theirs first.
+      if (e.key === "Escape" && !e.defaultPrevented && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        if (!isOutlineRoute(pathname) || helpOpen || searching) return;
+        if (store.picker !== null || store.teleport !== null || store.linkPicker !== null) return;
+        if (active !== null && active !== document.body && active !== document.documentElement) return;
+        if (store.notesPanel !== null) {
+          e.preventDefault();
+          closePanel(store, { toNote: false });
+          return;
+        }
+        if (zoomOutToHeading(store, navigate)) e.preventDefault();
         return;
       }
       if (e.ctrlKey || e.metaKey || !e.altKey) return;

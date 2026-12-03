@@ -48,7 +48,7 @@ export function Storage() {
           <option value="icloud">iCloud (sign in with Apple ID)</option>
         </select>{' '}
         {now === 'icloud'
-          ? 'Syncs with Organon on your iPhone, iPad and Mac through your own iCloud. A copy stays in this browser.'
+          ? 'Syncs with Organon on your iPhone, iPad and Mac through your own iCloud. A copy stays in this browser. Claude reaches it through Organon on a Mac (Settings > MCP there), not through this server.'
           : now === 'local'
             ? 'Your outline lives in this browser only. Export a .org file now and then (below): clearing this site’s data deletes it.'
             : 'Each keeps its own outline; switching reloads the app.'}

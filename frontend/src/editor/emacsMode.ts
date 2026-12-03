@@ -143,6 +143,12 @@ function setEcho(text: string, fade = false) {
 
 export const useEcho = () => useSyncExternalStore(subscribe, () => echo)
 
+/** What the echo line shows now (tests). */
+export const echoText = () => echo
+
+/** The undo key in the key mode in use, for messages: ⌘Z, or C-/ in Emacs and Doom. */
+export const undoKeyLabel = () => (bindings === 'organon' ? '⌘Z' : 'C-/')
+
 /** A passing message on the echo line, in either key mode (a key that had nothing to act on). */
 export const flashEcho = (text: string) => setEcho(text, true)
 
@@ -272,17 +278,20 @@ function isField(el: Element | null): boolean {
  * caret), while Emacs keys are on: the bindings that need no row (C-c a a / t / l / o, C-s, C-h b,
  * C-c C-x m and t, C-c C-e) run, a prefix waits on the echo line, anything else goes on to Organon's
  * own handling (its Opt chords still work here). Listen on window in the capture phase (issue #11).
+ * Off the outline (`onOutline` false) the outline's own keys and the row keys aren't bound at all, so
+ * the which-key menu doesn't offer them (issue #47).
  */
-export function onEmacsPageKey(e: KeyboardEvent, navigate: NavigateFunction) {
+export function onEmacsPageKey(e: KeyboardEvent, navigate: NavigateFunction, onOutline = true) {
   if (!emacsOn() || synthetic.has(e) || e.isComposing || e.defaultPrevented) return
   if (isField(e.target as Element) || isField(document.activeElement)) return
   if (MODIFIERS.has(e.key)) return
   if (e.metaKey) return dropPrefix()
   const key = eventKey(e)
+  const field: Field = onOutline ? 'page' : 'view'
   // Not a pending prefix and no Ctrl: a plain or Opt key, Organon's own unless it is the leader.
-  if (!keymap.isPending && !e.ctrlKey && !keymap.starts(key, 'page')) return
-  const res = keymap.press(key, 'page')
-  if (!show(res, 'page')) return
+  if (!keymap.isPending && !e.ctrlKey && !keymap.starts(key, field)) return
+  const res = keymap.press(key, field)
+  if (!show(res, field)) return
   e.preventDefault()
   e.stopPropagation()
   if (res.kind !== 'run') return

@@ -16,7 +16,7 @@ export type Theme =
 
 /** In display and Opt+Shift+H order (the Mac's). `background` feeds <meta name="theme-color">; Paper's is its light one. */
 export const THEMES: Array<{ id: Theme; name: string; background: string; mode: 'system' | 'light' | 'dark' }> = [
-  { id: 'paper', name: 'Paper', background: '#faf6ef', mode: 'system' },
+  { id: 'paper', name: 'Paper', background: '#f7f2e8', mode: 'system' },
   { id: 'monokai-ristretto', name: 'Monokai Ristretto', background: '#2c2525', mode: 'dark' },
   { id: 'things-light', name: 'Things Light', background: '#ffffff', mode: 'light' },
   { id: 'things-dark', name: 'Things Dark', background: '#1c1c1e', mode: 'dark' },
@@ -26,7 +26,7 @@ export const THEMES: Array<{ id: Theme; name: string; background: string; mode: 
 ]
 
 /** Paper's dark background, for the dark theme-color meta. */
-const PAPER_DARK_BACKGROUND = '#202122'
+const PAPER_DARK_BACKGROUND = '#1d1915'
 
 const KEY = 'organon:theme'
 export const DEFAULT_THEME: Theme = 'paper'

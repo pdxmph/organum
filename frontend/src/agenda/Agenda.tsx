@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react'
+import { agendaLabel } from './label'
 import { useNavigate } from 'react-router-dom'
 import { agendaView, openView, tagView, type AgendaItem, type Seen } from '@/model/agenda'
 import { shortDate } from '@/model/orgDate'
@@ -29,6 +30,8 @@ export function Agenda({ view, tag }: { view: View; tag?: string }) {
   // Rows seen since mount, so a row cycled to done (or none) stays put until the view is left.
   const seenAgenda = useRef(new Map<string, Seen<AgendaItem>>())
   const seenOpen = useRef(new Map<string, Seen<Node>>())
+  // The nodes cycled here: only these stay once closed; a row closed elsewhere (a sync, another device) leaves.
+  const cycled = useRef(new Set<string>())
   const seenDay = useRef(day)
   const seenView = useRef(view)
 
@@ -37,16 +40,18 @@ export function Agenda({ view, tag }: { view: View; tag?: string }) {
     if (seenView.current !== view) {
       seenAgenda.current.clear()
       seenOpen.current.clear()
+      cycled.current.clear()
       seenView.current = view
     }
-    if (view === 'open') return openView(tree, seenOpen.current)
+    if (view === 'open') return openView(tree, seenOpen.current, cycled.current)
     if (view === 'tag') return tagView(tree, tag ?? '')
     // A new day re-sections everything: yesterday's kept rows have no place in it.
     if (seenDay.current !== day) {
       seenAgenda.current.clear()
+      cycled.current.clear()
       seenDay.current = day
     }
-    return agendaView(tree, day, seenAgenda.current)
+    return agendaView(tree, day, seenAgenda.current, cycled.current)
     // `states` is read through isActive's registry; listed so a change re-sections.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, tag, tree, day, states])
@@ -61,7 +66,13 @@ export function Agenda({ view, tag }: { view: View; tag?: string }) {
     [store, navigate],
   )
 
-  const cycle = useCallback((id: string) => store.dispatch({ type: 'cycleTodo', id }), [store])
+  const cycle = useCallback(
+    (id: string) => {
+      cycled.current.add(id)
+      store.dispatch({ type: 'cycleTodo', id })
+    },
+    [store],
+  )
 
   return (
     <main className="agenda" ref={pageRef} tabIndex={-1} data-view-focus>
@@ -111,9 +122,9 @@ export function Agenda({ view, tag }: { view: View; tag?: string }) {
                       <ShownTitle title={row.node.title} />
                     </button>
                     {row.crumb && <span className="agenda-crumb">{row.crumb}</span>}
-                    {row.note && (
+                    {agendaLabel(row.note) && (
                       <span className="agenda-note" data-kind={row.kind} data-overdue={row.overdue || undefined}>
-                        {row.note}
+                        {agendaLabel(row.note)}
                       </span>
                     )}
                   </li>

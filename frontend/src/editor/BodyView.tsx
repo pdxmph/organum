@@ -1,7 +1,7 @@
 import { Fragment, useMemo, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStoreContext } from '@/store/useStore'
-import { headingLinkTitle, parseMarkup, sourceOffset, toDomText, type Segment, type TitleOf } from './bodyText'
+import { blankLines, GAP_CLASS, RUN_CLASS, headingLinkTitle, parseMarkup, sourceOffset, toDomText, type Segment, type TitleOf } from './bodyText'
 import { openHeading } from './editorActions'
 import { tableBlocks, tableCells } from '@/model/orgTable'
 import { useLinkTitles } from './useLinkTitles'
@@ -38,6 +38,36 @@ export function renderHeadingLink(seg: Segment & { kind: 'headingLink' }, i: num
   )
 }
 
+/**
+ * Text with each blank line (empty or whitespace only, after a line) in its own .md-gap span, which CSS
+ * draws as a short break between paragraphs rather than a full line, as the Apple apps do
+ * (WritingType.blankLineScale). The characters are all still there, so caret offsets are unchanged.
+ */
+export function withGaps(text: string): ReactNode {
+  const gaps = blankLines(text)
+  if (gaps.length === 0) return text
+  const parts: ReactNode[] = []
+  const run = (from: number, to: number) =>
+    to > from &&
+    parts.push(
+      <span key={`r${from}`} className={RUN_CLASS}>
+        {text.slice(from, to)}
+      </span>,
+    )
+  let at = 0
+  for (const [start, end] of gaps) {
+    run(at, start)
+    parts.push(
+      <span key={start} className={GAP_CLASS}>
+        {text.slice(start, end)}
+      </span>,
+    )
+    at = end
+  }
+  run(at, text.length)
+  return parts
+}
+
 /** The rendered markup of one segment, in an element carrying its index. */
 function renderSegment(seg: Segment, i: number, source: string, onToggle: (start: number) => void, ctx: SegmentContext): ReactNode {
   const marks = (inner: string) => (
@@ -54,7 +84,7 @@ function renderSegment(seg: Segment, i: number, source: string, onToggle: (start
       return (
         <span key={i} data-seg={i}>
           {lead && <span className="md-lead">{lead}</span>}
-          {seg.text.slice(lead.length)}
+          {withGaps(seg.text.slice(lead.length))}
         </span>
       )
     }
@@ -252,8 +282,9 @@ export function BodyView({ text, onPlace, onToggle, className }: Props) {
           </table>
         )
       })}
-      {/* The extra "\n" that shows a trailing empty line, as in the editable. */}
-      {toDomText(text).slice(text.length)}
+      {/* The extra "\n" that shows a trailing empty line, as in the editable: in a run, so it keeps the
+          body's line height beside blank-line spans. */}
+      {text.endsWith('\n') && <span className={RUN_CLASS}>{toDomText(text).slice(text.length)}</span>}
     </div>
   )
 }

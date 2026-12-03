@@ -270,33 +270,45 @@ describe('openGroups', () => {
 
 describe('agendaView', () => {
   it('drops empty sections except Today, which stays with no rows', () => {
-    const v = agendaView(new Tree(), TODAY, new Map())
+    const v = agendaView(new Tree(), TODAY, new Map(), new Set())
     expect(v.map((s) => s.key)).toEqual(['today'])
     expect(v[0].rows).toEqual([])
   })
 
   it('a row cycled out of active stays in its section until seen is cleared', () => {
     const seen = new Map<string, Seen<AgendaItem>>()
+    const cycled = new Set(['b'])
     const t = tree({ id: 'a', todo: 'TODO', title: 'A' }, { id: 'b', todo: 'TODO', title: 'B', scheduled: '2026-11-21 Sat' })
-    const first = agendaView(t, TODAY, seen)
+    const first = agendaView(t, TODAY, seen, cycled)
     expect(first[0].rows.map((r) => r.node.id)).toEqual(['b'])
     t.applyOp({ op_id: opId(), device_id: 'd1', node_id: 'b', kind: 'set', field: 'todo', value: 'DONE', ts: 5 } as Op)
-    const second = agendaView(t, TODAY, seen)
+    const second = agendaView(t, TODAY, seen, cycled)
     const today = second.find((s) => s.key === 'today')!
     expect(today.rows.map((r) => r.node.id)).toEqual(['b'])
     expect(today.rows[0].node.todo).toBe('DONE')
     expect(today.rows[0].note).toBe('SCHEDULED')
     seen.clear()
-    expect(agendaView(t, TODAY, seen).find((s) => s.key === 'today')!.rows).toEqual([])
+    expect(agendaView(t, TODAY, seen, cycled).find((s) => s.key === 'today')!.rows).toEqual([])
+  })
+
+  it('a seen row closed elsewhere (a sync, another device, the MCP) is not kept', () => {
+    const seen = new Map<string, Seen<AgendaItem>>()
+    const t = tree({ id: 'b', todo: 'TODO', deadline: '2026-11-19 Thu' })
+    expect(agendaView(t, TODAY, seen, new Set())[0].key).toBe('overdue')
+    t.applyOp({ op_id: opId(), device_id: 'd2', node_id: 'b', kind: 'set', field: 'todo', value: 'DONE', ts: 5 } as Op)
+    const v = agendaView(t, TODAY, seen, new Set())
+    expect(v.map((s) => s.key)).toEqual(['today'])
+    expect(seen.size).toBe(0)
   })
 
   it('a sticky row goes when its node is deleted', () => {
     const seen = new Map<string, Seen<AgendaItem>>()
     const t = tree({ id: 'b', todo: 'TODO', scheduled: '2026-11-21 Sat' })
-    agendaView(t, TODAY, seen)
+    const cycled = new Set(['b'])
+    agendaView(t, TODAY, seen, cycled)
     t.applyOp({ op_id: opId(), device_id: 'd1', node_id: 'b', kind: 'set', field: 'todo', value: 'DONE', ts: 5 } as Op)
     t.applyOp(del('b', 6))
-    expect(agendaView(t, TODAY, seen).find((s) => s.key === 'today')!.rows).toEqual([])
+    expect(agendaView(t, TODAY, seen, cycled).find((s) => s.key === 'today')!.rows).toEqual([])
     expect(seen.size).toBe(0)
   })
 
@@ -306,7 +318,7 @@ describe('agendaView', () => {
       { id: 's', todo: 'TODO', scheduled: '2026-11-21 Sat 14:00' },
       { id: 'o', todo: 'TODO', deadline: '2026-11-18 Wed' },
     )
-    const v = agendaView(t, TODAY, new Map())
+    const v = agendaView(t, TODAY, new Map(), new Set())
     const notes = Object.fromEntries(v.flatMap((s) => s.rows).map((r) => [r.node.id, r.note]))
     expect(notes).toEqual({ d: 'DEADLINE', s: 'SCHEDULED · 14:00', o: 'DEADLINE · 3d overdue' })
     const o = v.flatMap((s) => s.rows).find((r) => r.node.id === 'o')!
@@ -320,7 +332,7 @@ describe('agendaView', () => {
       { id: 'c', parent_id: 'q', todo: 'TODO', title: 'C', scheduled: '2026-11-21 Sat' },
     )
     expect(crumbOf(t, 'c', 0)).toBe('Proj › untitled')
-    expect(agendaView(t, TODAY, new Map())[0].rows[0].crumb).toBe('Proj › untitled')
+    expect(agendaView(t, TODAY, new Map(), new Set())[0].rows[0].crumb).toBe('Proj › untitled')
   })
 })
 
@@ -331,7 +343,7 @@ describe('openView', () => {
       { id: 'c', parent_id: 'p', todo: 'TODO', title: 'C' },
       { id: 'g', parent_id: 'c', todo: 'TODO', title: 'G' },
     )
-    const v = openView(t, new Map())
+    const v = openView(t, new Map(), new Set())
     expect(v).toHaveLength(1)
     expect(v[0]).toMatchObject({ key: 'p', title: 'P', date: null })
     expect(v[0].head?.id).toBe('p')
@@ -345,7 +357,7 @@ describe('openView', () => {
       { id: 'c', parent_id: 'q', todo: 'TODO', title: 'C' },
       { id: 'g', parent_id: 'c', todo: 'TODO', title: 'G' },
     )
-    const v = openView(t, new Map())
+    const v = openView(t, new Map(), new Set())
     expect(v[0].head).toBeUndefined()
     expect(v[0].rows.map((r) => [r.node.id, r.crumb])).toEqual([['c', 'Mid'], ['g', '']])
   })
@@ -353,10 +365,18 @@ describe('openView', () => {
   it('a row cycled out of active stays in its group', () => {
     const seen = new Map<string, Seen<Node>>()
     const t = tree({ id: 'p', title: 'Proj' }, { id: 'c', parent_id: 'p', todo: 'TODO', title: 'C' })
-    openView(t, seen)
+    openView(t, seen, new Set(['c']))
     t.applyOp({ op_id: opId(), device_id: 'd1', node_id: 'c', kind: 'set', field: 'todo', value: 'DONE', ts: 5 } as Op)
-    const v = openView(t, seen)
+    const v = openView(t, seen, new Set(['c']))
     expect(v[0].rows.map((r) => r.node.id)).toEqual(['c'])
+  })
+
+  it('a row closed elsewhere leaves its group', () => {
+    const seen = new Map<string, Seen<Node>>()
+    const t = tree({ id: 'p', title: 'Proj' }, { id: 'c', parent_id: 'p', todo: 'TODO', title: 'C' })
+    openView(t, seen, new Set())
+    t.applyOp({ op_id: opId(), device_id: 'd2', node_id: 'c', kind: 'set', field: 'todo', value: 'DONE', ts: 5 } as Op)
+    expect(openView(t, seen, new Set())).toEqual([])
   })
 })
 

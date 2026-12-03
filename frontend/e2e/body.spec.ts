@@ -104,9 +104,14 @@ test('Enter in a body inserts a newline, keeps one node, and newlines round-trip
   await flush(page)
   await page.reload()
   expect(await bodies(page)).toEqual({ a: 'one\ntwo\n\nx\n' })
-  // Calm (the default) folds an unfocused note to one line; Full shows all five: four of text and the trailing empty one.
+  // Calm (the default) folds an unfocused note to one line; Full shows it all: three lines of text, the trailing
+  // empty one, and the blank line between them as a short break (0.6em, so it rounds away here).
   const lines = async () => {
-    const lineHeight = await bodyView(page).evaluate((e) => parseFloat(getComputedStyle(e).lineHeight))
+    // A body with blank lines sets no line height of its own (index.css .md-gap): read the body's leading.
+    const lineHeight = await bodyView(page).evaluate((e) => {
+      const s = getComputedStyle(e)
+      return parseFloat(s.getPropertyValue('--body-leading')) * parseFloat(s.fontSize)
+    })
     const height = (await bodyView(page).boundingBox())!.height
     return Math.round(height / lineHeight)
   }
@@ -115,7 +120,7 @@ test('Enter in a body inserts a newline, keeps one node, and newlines round-trip
   await expect.poll(lines).toBe(1)
   await page.evaluate(() => localStorage.setItem('organon:density', 'full'))
   await page.reload()
-  expect(await lines()).toBe(5)
+  expect(await lines()).toBe(4)
 })
 
 test('Escape in a body returns to the end of the title, staying in the view', async ({ page }) => {

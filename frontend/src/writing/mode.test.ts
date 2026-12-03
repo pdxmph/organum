@@ -42,9 +42,9 @@ describe('writing mode memory', () => {
   })
 
   it('layout: unknown reads as the default, spacing is kept in range, Full sets no measure', () => {
-    expect(parseLayout(null)).toEqual({ width: 'full', lineSpacing: 1 })
-    expect(parseLayout('{"width":"huge","lineSpacing":9}')).toEqual({ width: 'full', lineSpacing: 2 })
-    expect(layoutVars({ width: 'full', lineSpacing: 1 })).toEqual({ '--writing-line-height': '1.5' })
-    expect(layoutVars({ width: 'narrow', lineSpacing: 1.4 })).toEqual({ '--writing-line-height': '2.1', '--writing-width': 'calc(60 * var(--type-notes-size, 0.8rem) * 0.55 + 1.5rem + 32px)' })
+    expect(parseLayout(null)).toEqual({ width: 'writer', lineSpacing: 1 })
+    expect(parseLayout('{"width":"huge","lineSpacing":9}')).toEqual({ width: 'writer', lineSpacing: 2 })
+    expect(layoutVars({ width: 'full', lineSpacing: 1 })).toEqual({ '--writing-line-height': '1.7' })
+    expect(layoutVars({ width: 'narrow', lineSpacing: 1.4 })).toEqual({ '--writing-line-height': '2.38', '--writing-width': 'calc(60 * var(--type-notes-size, var(--text-prose)) * 0.6 + 32px)' })
   })
 })

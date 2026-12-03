@@ -171,3 +171,18 @@ export function mergeStates(base: TodoStates, extra: TodoStates): { states: Todo
   for (const w of extra.closed) if (!has(w) && closed.length < MAX_STATES_PER_LIST) (closed.push(w), added.push(w))
   return { states: { active, closed }, added }
 }
+
+/**
+ * The state picker's fast keys (issue #72), after org's fast selection: each
+ * state takes the first letter of its name no earlier state has, else a
+ * digit 1-9, else none (''). Space is None's, so it is never given out.
+ */
+export function fastKeys(states: readonly string[]): string[] {
+  const used = new Set<string>()
+  return states.map((s) => {
+    const letter = [...s.toLowerCase()].find((c) => /[a-z]/.test(c) && !used.has(c))
+    const key = letter ?? [...'123456789'].find((c) => !used.has(c)) ?? ''
+    if (key) used.add(key)
+    return key
+  })
+}
