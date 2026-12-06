@@ -9,7 +9,6 @@ import {
   type TodoStates,
 } from '@/model/todoStates'
 import type { Tree } from '@/model/tree'
-import { currentBackend } from '@/store/backend'
 import { useStore, useStoreContext } from '@/store/useStore'
 
 type ListName = 'active' | 'closed'
@@ -109,7 +108,7 @@ export function StatesSettings() {
       <p>
         The TODO keywords, in the order the picker and <kbd>S-&lt;right&gt;</kbd> step through them. The first active
         and first closed states are the ones the quick cycle uses.{' '}
-        {currentBackend() === 'server' ? 'They sync to your other devices.' : 'They are kept in this browser, with the outline.'}
+        They are kept in this browser, with the outline.
       </p>
       {LISTS.map(({ name, title, about }) => (
         <StateList

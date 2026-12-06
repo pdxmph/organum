@@ -1,10 +1,10 @@
 # Organum
 
-An outliner that runs in your browser, built on org-mode's outline: headings and bodies, TODO states, priorities, tags, SCHEDULED and DEADLINE dates, an agenda, and org files in and out. Everything is kept in the browser (IndexedDB); there is no account and no server.
+An outliner that runs in your browser, built on org-mode's outline: headings and bodies, TODO states, priorities, tags, SCHEDULED and DEADLINE dates, an agenda, and org files in and out. The outline is kept in the browser (IndexedDB), or synced with the Organon apps for Mac and iPhone through your own iCloud. There is no account and no server.
 
-Try it at https://organum.puddingtime.net. It installs as a PWA and works offline.
+Organum is Organon's workshop. Try it at https://organum.puddingtime.net: it is Organon with the features still being tried switched on. They may change or go away, and the ones that work move to Organon, at https://organon.puddingtime.net. Settings > Experiments lists what is being tried, with a switch for each. Both install as PWAs and work offline.
 
-Organum is the browser-only edition of Organon, a personal outliner. This repo is published from Organon's source, minus its sync server.
+This repo is the source of Organon's web app, published from Organon's own repo. `npm run build` builds Organon; `npm run build:organum` builds the workshop. The experiments are listed in `frontend/src/experiments/registry.ts`.
 
 ## Using it
 

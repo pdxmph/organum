@@ -19,13 +19,15 @@ type Props = {
   onMenu?: () => void
   /** Shown in place of the state; a chip with a label renders even when the state is null. */
   label?: string
+  /** Org look (issue #89): the bare keyword, no pill (index.css .chip--org). */
+  org?: boolean
 }
 
 /** The TODO-state chip: a press cycles the state. Renders nothing for prose (no state, no label). */
-export function StateChip({ todo, onCycle, onMenu, label }: Props) {
+export function StateChip({ todo, onCycle, onMenu, label, org = false }: Props) {
   if (todo === null && label === undefined) return null
   const text = label ?? todo!
-  const className = chipClass(todo)
+  const className = org ? `${chipClass(todo)} chip--org` : chipClass(todo)
   return (
     <button
       type="button"

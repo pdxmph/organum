@@ -15,7 +15,7 @@ export function isSaveKey(e: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey
 }
 
 /**
- * Save and Save As (issue #31), mounted once in the app shell: the keys, and on the server backend
+ * Save and Save As (issue #31), mounted once in the app shell: the keys, and on the iCloud backend
  * the notice that a saved file is a snapshot, before the first save (until "Don't show this again").
  */
 export function SaveKeys() {
@@ -106,7 +106,7 @@ export function SaveKeys() {
       >
         <h2 id="save-notice-title">{asking.as ? 'Save As a snapshot' : 'Save a snapshot'}</h2>
         <p>
-          This saves the outline as it is now, as an .org file. The server copy is the live one: the file won't change
+          This saves the outline as it is now, as an .org file. The iCloud copy is the live one: the file won't change
           unless you save again.
         </p>
         <label>

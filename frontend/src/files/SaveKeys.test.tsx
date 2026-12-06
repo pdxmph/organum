@@ -38,7 +38,7 @@ describe('SaveKeys (issue #31)', () => {
   })
   afterEach(() => {
     vi.restoreAllMocks()
-    setCurrentBackend('server')
+    setCurrentBackend('icloud')
   })
 
   it('Cmd+S on the local backend saves at once (a download, with no picker)', async () => {
@@ -50,19 +50,19 @@ describe('SaveKeys (issue #31)', () => {
     expect(await blobs[0].text()).toBe(orgExport(store.tree))
   })
 
-  it('on the server backend the first save says it is a snapshot; Cancel saves nothing', async () => {
-    setCurrentBackend('server')
+  it('on the iCloud backend the first save says it is a snapshot; Cancel saves nothing', async () => {
+    setCurrentBackend('icloud')
     await setup()
     await act(async () => void cmdS())
     expect(screen.getByRole('dialog', { name: 'Save a snapshot' })).toBeTruthy()
-    expect(screen.getByText(/The server copy is the live one/)).toBeTruthy()
+    expect(screen.getByText(/The iCloud copy is the live one/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(names).toEqual([])
   })
 
   it("Save in the notice saves; with Don't show this again, the next save goes straight through", async () => {
-    setCurrentBackend('server')
+    setCurrentBackend('icloud')
     await setup()
     await act(async () => void cmdS(true))
     expect(screen.getByRole('dialog', { name: 'Save As a snapshot' })).toBeTruthy()
@@ -75,7 +75,7 @@ describe('SaveKeys (issue #31)', () => {
   })
 
   it('Escape closes the notice', async () => {
-    setCurrentBackend('server')
+    setCurrentBackend('icloud')
     await setup()
     await act(async () => void cmdS())
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })

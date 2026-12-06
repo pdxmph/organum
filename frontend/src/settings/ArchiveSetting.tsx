@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { archiveTarget } from '@/model/archive'
+import { archiveTarget, keepsStructure } from '@/model/archive'
 import { teleportTargets } from '@/search/search'
 import { useStore, useStoreContext } from '@/store/useStore'
 
@@ -30,6 +30,17 @@ export function ArchiveSetting() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+      </p>
+      <p>
+        <label>
+          <input
+            type="checkbox"
+            checked={keepsStructure(target)}
+            onChange={(e) => store.dispatch({ type: 'setArchiveStructure', keep: e.target.checked })}
+          />{' '}
+          Keep outline structure: file an archived row under copies of the headings it sat under, so the archive mirrors the
+          outline. Off, rows go straight under the archive heading, as org-mode files them.
+        </label>
       </p>
       {hits.length > 0 && (
         <ul className="archive-hits">

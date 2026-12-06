@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import '@/index.css'
+// After index.css: Org look's rules override the Clean ones they share a specificity with.
+import '@/look.css'
 import App from '@/App'
 import { openDb } from '@/store/db'
 import { Store } from '@/store/store'
@@ -10,7 +12,6 @@ import { registerServiceWorker } from '@/sw-update'
 import { applyTheme, readTheme } from '@/theme'
 import { applyTypography, readTypography } from '@/typography'
 import { applyLayout, readLayout } from '@/writing/layout'
-import { startServer } from '@/server'
 import { startICloud } from '@/icloud'
 import { startLocal } from '@/sync/local'
 import { databaseName, readBackend, setCurrentBackend } from '@/store/backend'
@@ -68,23 +69,16 @@ function start(store: Store) {
 
 /**
  * Starts syncing, before the first render, so a deep link to a node this
- * device does not have yet waits for the first run. The loop's first run pushes,
- * bootstraps from the server's snapshot if this device has never synced, then
- * pulls; offline or signed out, it says so in store.sync. No storage, no
- * sync: the outbox lives in IndexedDB.
+ * device does not have yet waits for the first run. No storage, no sync:
+ * the outbox lives in IndexedDB.
  */
 function startSync(store: Store) {
   if (!store.database || store.storageUnavailable) return
-  // The browser-only backend has no server: no loop, no sign-in, and the outbox drains locally.
+  // The browser-only backend has no loop and no sign-in: the outbox drains locally.
   if (backend === 'local') return void startLocal(store)
-  if (backend === 'icloud') {
-    void startICloud(store).then(({ syncNow }) => {
-      if (TEST_HOOK && window.__organon) window.__organon.sync = syncNow
-    })
-    return
-  }
-  const { syncNow } = startServer(store)
-  if (TEST_HOOK && window.__organon) window.__organon.sync = syncNow
+  void startICloud(store).then(({ syncNow }) => {
+    if (TEST_HOOK && window.__organon) window.__organon.sync = syncNow
+  })
 }
 
 /** Asks the browser not to evict the outline under storage pressure (best effort; Safari may say no). */

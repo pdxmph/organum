@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { STANDALONE, chooseBackend, currentBackend, type Backend } from '@/store/backend'
+import { chooseBackend, currentBackend, type Backend } from '@/store/backend'
 import { useStoreContext } from '@/store/useStore'
 import { orgExport } from '@/model/orgExport'
 import { downloadText } from '@/files/save'
@@ -43,15 +43,13 @@ export function Storage() {
     <>
       <p>
         <select aria-label="Storage" value={asking ? 'icloud' : now} onChange={(e) => pick(e.target.value as Backend)}>
-          {!STANDALONE && <option value="server">Organon server (sync)</option>}
           <option value="local">This browser only</option>
           <option value="icloud">iCloud (sign in with Apple ID)</option>
         </select>{' '}
         {now === 'icloud'
-          ? 'Syncs with Organon on your iPhone, iPad and Mac through your own iCloud. A copy stays in this browser. Claude reaches it through Organon on a Mac (Settings > MCP there), not through this server.'
-          : now === 'local'
-            ? 'Your outline lives in this browser only. Export a .org file now and then (below): clearing this site’s data deletes it.'
-            : 'Each keeps its own outline; switching reloads the app.'}
+          ? 'Syncs with Organon on your iPhone, iPad and Mac through your own iCloud. A copy stays in this browser. Claude reaches it through Organon on a Mac (Settings > MCP there).'
+          : 'Your outline lives in this browser only. Export a .org file now and then (below): clearing this site’s data deletes it.'}{' '}
+        <a href="/apps/">About the apps</a>
       </p>
       {asking && (
         <div role="group" aria-label="Bring this outline to iCloud" className="storage-join">

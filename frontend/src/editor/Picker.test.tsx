@@ -33,13 +33,18 @@ afterEach(() => {
 })
 
 describe('Picker', () => {
-  it('Archive files the row under the archive heading and closes; on an archived row it reads Dearchive', async () => {
+  it('Archive files the row under the archive heading and closes; on an archived row it says where Restore goes', async () => {
     const { store, id, node, onClose } = await setup()
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Archive' }))
     expect(onClose).toHaveBeenCalled()
     const parent = store.tree.nodes.get(store.tree.effectiveParent(id)!)!
     expect(parent.title).toBe('Archive')
     expect(node().properties.ARCHIVE_TIME).toBeDefined()
+    // Issue #84: the same button restores, and names where to.
+    act(() => store.setFocus({ id, field: 'title', offset: 0 }))
+    const restore = await within(dialog()).findByRole('button', { name: 'Restore to the top level' })
+    fireEvent.click(restore)
+    expect(store.tree.effectiveParent(id)).toBeNull()
   })
 
 

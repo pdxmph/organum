@@ -11,7 +11,7 @@ vi.stubGlobal('location', { ...window.location, reload })
 afterEach(() => {
   reload.mockClear()
   localStorage.clear()
-  setCurrentBackend('server')
+  setCurrentBackend('local')
 })
 
 async function show(rows: number) {
@@ -48,7 +48,7 @@ describe('Settings > Storage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Turn on iCloud' }))
     await vi.waitFor(() => expect(reload).toHaveBeenCalled())
     expect(localStorage.getItem('organon:backend')).toBe('icloud')
-    expect(localStorage.getItem('organon:icloudImportFrom')).toBe('server')
+    expect(localStorage.getItem('organon:icloudImportFrom')).toBe('local')
   })
 
   it('"Use only what\'s in iCloud" brings nothing along', async () => {

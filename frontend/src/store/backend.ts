@@ -1,29 +1,20 @@
-import { HAS_SERVER } from '@/server/flag'
-
 /**
- * Where the outline lives (standalone mode, issue #3; the Mac's Backend): `server` syncs with an
- * Organon Worker, `local` keeps it in this browser only, with org import and export to get it in
- * and out, and `icloud` syncs with the Apple apps through the person's own iCloud (CloudKit JS,
- * organon-apple#76). Each has its own IndexedDB database, so switching can never push one into the other.
+ * Where the outline lives (standalone mode, issue #3; the Mac's Backend): `local` keeps it in this
+ * browser only, with org import and export to get it in and out, and `icloud` syncs with the Apple
+ * apps through the person's own iCloud (CloudKit JS, organon-apple#76). Each has its own IndexedDB
+ * database, so switching can never push one into the other. The Organon server backend is gone
+ * (issue #74); what it left in a browser is offered once for import (leftover.ts).
  */
-export type Backend = 'server' | 'local' | 'icloud'
+export type Backend = 'local' | 'icloud'
 
 const KEY = 'organon:backend'
 
-/**
- * The standalone build (`npm run build:standalone`): local only, no server, nothing of Mike's.
- * A build without the server backend (the public organum repo, issue #12) is always standalone.
- */
-export const STANDALONE = import.meta.env.VITE_STANDALONE === '1' || !HAS_SERVER
+/** The IndexedDB database the retired server backend kept its outline in. */
+export const SERVER_DATABASE = 'organon'
 
-/**
- * The backend this device uses: iCloud when it was chosen, in either build (it needs no server);
- * otherwise the standalone build is local, and the hosted one is what was chosen, else the server.
- */
-export function resolveBackend(stored: string | null, standalone = STANDALONE): Backend {
-  if (stored === 'icloud') return 'icloud'
-  if (standalone) return 'local'
-  return stored === 'local' ? 'local' : 'server'
+/** The backend this device uses: iCloud when it was chosen, else this browser (a server choice from before included). */
+export function resolveBackend(stored: string | null): Backend {
+  return stored === 'icloud' ? 'icloud' : 'local'
 }
 
 export function readBackend(): Backend {
@@ -37,20 +28,20 @@ export function readBackend(): Backend {
 /** Chooses the backend for the next launch (the app reloads to switch). */
 export function chooseBackend(b: Backend) {
   try {
-    if (b === (STANDALONE ? 'local' : 'server')) localStorage.removeItem(KEY)
+    if (b === 'local') localStorage.removeItem(KEY)
     else localStorage.setItem(KEY, b)
   } catch {
     // No storage: nothing to switch.
   }
 }
 
-let current: Backend = 'server'
+let current: Backend = 'local'
 /** The backend this launch runs on (main.tsx sets it before the first render). */
 export const currentBackend = () => current
 export const setCurrentBackend = (b: Backend) => void (current = b)
 
 /** The IndexedDB database a backend keeps its outline in. */
-export const databaseName = (b: Backend) => (b === 'local' ? 'organon-local' : b === 'icloud' ? 'organon-icloud' : 'organon')
+export const databaseName = (b: Backend) => (b === 'local' ? 'organon-local' : 'organon-icloud')
 
 // --- The export reminder (local only) -----------------------------------------------------------
 

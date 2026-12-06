@@ -200,7 +200,7 @@ export async function forgetSavedFile() {
   setSavedFile(null)
 }
 
-// --- The snapshot notice (server mode) -----------------------------------------------------------
+// --- The snapshot notice (iCloud) ----------------------------------------------------------------
 
 const NOTICE_KEY = 'organon:snapshotNoticeOff'
 
@@ -220,8 +220,8 @@ export function turnSnapshotNoticeOff() {
   }
 }
 
-/** Whether a save first shows the notice: on the server backend, until it is turned off. */
-export const needsSnapshotNotice = (backend: Backend = currentBackend()) => backend === 'server' && !snapshotNoticeOff()
+/** Whether a save first shows the notice: on iCloud, where the synced copy is the live one, until it is turned off. */
+export const needsSnapshotNotice = (backend: Backend = currentBackend()) => backend === 'icloud' && !snapshotNoticeOff()
 
 /** What the echo line says after a save. */
 export function resultText(r: SaveResult, backend: Backend = currentBackend()): string | null {
