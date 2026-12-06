@@ -27,4 +27,14 @@ describe('shouldCache', () => {
     expect(shouldCache(u('/og'), origin)).toBe(false)
     expect(shouldCache(u('/ogham'), origin)).toBe(true)
   })
+  it('leaves the apps page to the network, so opening it shows the page, not the app', () => {
+    expect(shouldCache(u('/apps/'), origin)).toBe(false)
+    expect(shouldCache(u('/apps'), origin)).toBe(false)
+    expect(shouldCache(u('/appsy'), origin)).toBe(true)
+  })
+  it('leaves the privacy policy to the network, so TestFlight testers reach the page, not the app', () => {
+    expect(shouldCache(u('/privacy/'), origin)).toBe(false)
+    expect(shouldCache(u('/privacy'), origin)).toBe(false)
+    expect(shouldCache(u('/privacyx'), origin)).toBe(true)
+  })
 })

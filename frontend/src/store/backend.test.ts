@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { REMIND_AFTER_MS, databaseName, exportOverdue, recordExport, recordLocalEdit, resolveBackend, startLocalClock } from './backend'
+import { REMIND_AFTER_MS, SERVER_DATABASE, databaseName, exportOverdue, recordExport, recordLocalEdit, resolveBackend, startLocalClock } from './backend'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -8,23 +8,18 @@ describe('backend', () => {
     for (const k of ['organon:lastExport', 'organon:lastLocalEdit', 'organon:localSince']) localStorage.removeItem(k)
   })
 
-  it('the standalone build is always local; the hosted one is the server unless local was chosen', () => {
-    expect(resolveBackend(null, true)).toBe('local')
-    expect(resolveBackend('server', true)).toBe('local')
-    expect(resolveBackend(null, false)).toBe('server')
-    expect(resolveBackend('garbage', false)).toBe('server')
-    expect(resolveBackend('local', false)).toBe('local')
+  it('the browser is local unless iCloud was chosen; a server choice from before is local now', () => {
+    expect(resolveBackend(null)).toBe('local')
+    expect(resolveBackend('server')).toBe('local')
+    expect(resolveBackend('garbage')).toBe('local')
+    expect(resolveBackend('local')).toBe('local')
+    expect(resolveBackend('icloud')).toBe('icloud')
   })
 
-  it('iCloud, once chosen, holds in either build', () => {
-    expect(resolveBackend('icloud', true)).toBe('icloud')
-    expect(resolveBackend('icloud', false)).toBe('icloud')
-  })
-
-  it('each backend has its own database, the server keeping the one every device has today', () => {
-    expect(databaseName('server')).toBe('organon')
+  it('each backend has its own database; the old server backend kept the one named organon', () => {
     expect(databaseName('local')).toBe('organon-local')
     expect(databaseName('icloud')).toBe('organon-icloud')
+    expect(SERVER_DATABASE).toBe('organon')
   })
 
   it('reminds only with edits since an export more than a week old', () => {

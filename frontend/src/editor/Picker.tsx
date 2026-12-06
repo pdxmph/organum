@@ -3,7 +3,7 @@ import { parseOrgTimestamp, setDatePart } from '@/model/orgDate'
 import { allStates } from '@/model/todoStates'
 import { PRIORITIES, type Node } from '@/model/types'
 import { useStore, useStoreContext } from '@/store/useStore'
-import { wasArchived } from '@/model/archive'
+import { restoreLabel, wasArchived } from '@/model/archive'
 import { useCoarsePointer } from './coarsePointer'
 import { archive } from './editorActions'
 import { parseTags } from './tags'
@@ -92,7 +92,7 @@ export function Picker({ nodeId, onClose }: Props) {
             archive({ store, focus: { id: node.id, field: 'title', offset: 0 } })
           }}
         >
-          {wasArchived(node) ? 'Dearchive' : 'Archive'}
+          {wasArchived(node) ? restoreLabel(store.tree, node) : 'Archive'}
         </button>
         <button type="button" className="picker-done" onClick={onClose}>
           Done

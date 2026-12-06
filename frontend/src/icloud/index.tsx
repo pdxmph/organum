@@ -1,6 +1,5 @@
 // The iCloud backend's entry point (organon-apple#76): the loop, the corner word and the
-// signed-out line with Apple's sign-in button. Outside src/server, so the public organum build
-// has it too.
+// signed-out line with Apple's sign-in button.
 import { useEffect, useRef, useState } from 'react'
 import type { Store } from '@/store/store'
 import type { SyncState } from '@/store/store'

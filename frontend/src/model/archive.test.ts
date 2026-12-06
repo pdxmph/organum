@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { runCommand, type Command } from './commands'
-import { archiveTarget, isArchived } from './archive'
+import { archiveOrigin, archiveTarget, isArchived, restoreLabel } from './archive'
 import { agendaSections, openGroups, tagGroups } from './agenda'
 import { Tree } from './tree'
 import { newNode, type Node } from './types'
@@ -51,7 +51,11 @@ describe('archiveSubtree', () => {
     expect(target.tags).toEqual(['ARCHIVE'])
     expect(target.properties).toEqual({ ORGANON_ARCHIVE: 'target' })
     const n = t.nodes.get('t')!
-    expect(t.effectiveParent('t')).toBe(target.id)
+    const [mw] = t.children(target.id)
+    const [mp] = t.children(mw.id)
+    expect([mw.title, mp.title]).toEqual(['Work', 'Project'])
+    expect(mw.properties).toEqual({ ORGANON_ARCHIVE_MIRROR: 'w' })
+    expect(t.effectiveParent('t')).toBe(mp.id)
     expect(n.collapsed).toBe(true)
     expect(n.properties).toEqual({
       ARCHIVE_TIME: expect.stringMatching(/^2026-12-01 Tue 14:0\d$/),
@@ -66,10 +70,12 @@ describe('archiveSubtree', () => {
     expect(t.effectiveParent('t')).toBe('p')
     expect(t.nodes.get('t')!.properties).toEqual({})
     expect(t.isLive(target.id)).toBe(false)
+    expect(t.isLive(mw.id)).toBe(false)
   })
 
   it('uses the existing target, at the end', () => {
     const t = sample()
+    run(t, { type: 'setArchiveStructure', keep: false })
     run(t, { type: 'archiveSubtree', id: 't' })
     run(t, { type: 'archiveSubtree', id: 'h' })
     const target = archiveTarget(t)!
@@ -84,6 +90,114 @@ describe('archiveSubtree', () => {
     expect(run(t, { type: 'archiveSubtree', id: 'w' })).toBeNull()
     expect(run(t, { type: 'archiveSubtree', id: 'h' })).not.toBeNull()
     expect(run(t, { type: 'archiveSubtree', id: 'h' })).toBeNull()
+  })
+})
+
+describe('archiveSubtree keeping the structure (issue #84)', () => {
+  const tree = () =>
+    build([
+      { id: 'w', rank: 'a', title: 'Work' },
+      { id: 'p', parent_id: 'w', rank: 'a', title: 'Project' },
+      { id: 't1', parent_id: 'p', rank: 'a', title: 'One' },
+      { id: 't2', parent_id: 'p', rank: 'b', title: 'Two' },
+      { id: 'q', parent_id: 'w', rank: 'b', title: 'Other' },
+      { id: 't3', parent_id: 'q', rank: 'a', title: 'Three' },
+      { id: 'h', rank: 'b', title: 'Home' },
+    ])
+  const titles = (t: Tree, id: string | null): unknown =>
+    t.children(id).map((c) => (t.children(c.id).length ? { [c.title]: titles(t, c.id) } : c.title))
+
+  it('reuses mirror headings and adds siblings beside them', () => {
+    const t = tree()
+    run(t, { type: 'archiveSubtree', id: 't1' })
+    run(t, { type: 'archiveSubtree', id: 't2' })
+    run(t, { type: 'archiveSubtree', id: 't3' })
+    run(t, { type: 'archiveSubtree', id: 'h' })
+    const target = archiveTarget(t)!
+    expect(titles(t, target.id)).toEqual([{ Work: [{ Project: ['One', 'Two'] }, { Other: ['Three'] }] }, 'Home'])
+  })
+
+  it('matches a renamed ancestor by id, and an unknown one by title among mirrors only', () => {
+    const t = tree()
+    run(t, { type: 'archiveSubtree', id: 't1' })
+    t.applyOp({ op_id: 'r', device_id: 'd', node_id: 'p', kind: 'set', field: 'title', value: 'Renamed', ts: (clock += 1000) })
+    run(t, { type: 'archiveSubtree', id: 't2' })
+    expect(titles(t, archiveTarget(t)!.id)).toEqual([{ Work: [{ Project: ['One', 'Two'] }] }])
+  })
+
+  it('leaves out the ancestors the target sits under', () => {
+    const t = tree()
+    run(t, { type: 'setArchiveTarget', id: 'q' })
+    run(t, { type: 'archiveSubtree', id: 't1' })
+    expect(titles(t, 'q')).toEqual(['Three', { Project: ['One'] }])
+  })
+
+  it('refuses a mirror heading and rows already inside the target', () => {
+    const t = tree()
+    run(t, { type: 'archiveSubtree', id: 't1' })
+    const [mw] = t.children(archiveTarget(t)!.id)
+    expect(run(t, { type: 'archiveSubtree', id: mw.id })).toBeNull()
+    expect(run(t, { type: 'archiveOrRestore', id: mw.id })).toBeNull()
+  })
+
+  it('restore removes the mirrors it leaves empty, and only those', () => {
+    const t = tree()
+    run(t, { type: 'archiveSubtree', id: 't1' })
+    run(t, { type: 'archiveSubtree', id: 't3' })
+    const target = archiveTarget(t)!
+    const r = run(t, { type: 'unarchive', id: 't1' })!
+    expect(t.effectiveParent('t1')).toBe('p')
+    expect(titles(t, target.id)).toEqual([{ Work: [{ Other: ['Three'] }] }])
+    undo(t, r)
+    expect(titles(t, target.id)).toEqual([{ Work: [{ Project: ['One'] }, { Other: ['Three'] }] }])
+    run(t, { type: 'unarchive', id: 't1' })
+    run(t, { type: 'unarchive', id: 't3' })
+    expect(t.children(target.id)).toEqual([])
+    expect(t.isLive(target.id)).toBe(true)
+  })
+
+  it('keeps a mirror someone wrote in', () => {
+    const t = tree()
+    run(t, { type: 'archiveSubtree', id: 't1' })
+    const [mw] = t.children(archiveTarget(t)!.id)
+    t.applyOp({ op_id: 'b', device_id: 'd', node_id: mw.id, kind: 'set', field: 'body', value: 'kept', ts: (clock += 1000) })
+    run(t, { type: 'unarchive', id: 't1' })
+    expect(titles(t, archiveTarget(t)!.id)).toEqual(['Work'])
+  })
+})
+
+describe('setArchiveStructure', () => {
+  it('stores flat on the target, making it if needed, and moves with the target', () => {
+    const t = sample()
+    expect(run(t, { type: 'setArchiveStructure', keep: true })).toBeNull()
+    run(t, { type: 'setArchiveStructure', keep: false })
+    expect(archiveTarget(t)!.properties).toEqual({ ORGANON_ARCHIVE: 'target', ORGANON_ARCHIVE_STRUCTURE: 'flat' })
+    expect(run(t, { type: 'setArchiveStructure', keep: false })).toBeNull()
+    run(t, { type: 'setArchiveTarget', id: 'h' })
+    expect(t.nodes.get('h')!.properties).toEqual({ ORGANON_ARCHIVE: 'target', ORGANON_ARCHIVE_STRUCTURE: 'flat' })
+    run(t, { type: 'archiveSubtree', id: 't' })
+    expect(t.effectiveParent('t')).toBe('h')
+    run(t, { type: 'setArchiveStructure', keep: true })
+    expect(t.nodes.get('h')!.properties).toEqual({ ORGANON_ARCHIVE: 'target' })
+  })
+})
+
+describe('archiveOrigin and restoreLabel (issue #84)', () => {
+  const node = (properties: Record<string, string>) => newNode({ id: 'x', properties })
+  it('says where it came from and when', () => {
+    expect(archiveOrigin(node({}))).toBeNull()
+    expect(archiveOrigin(node({ ARCHIVE_TIME: '2026-12-01 Tue 14:03', ARCHIVE_OLPATH: 'Work/Project' }), 2026)).toBe('From Work › Project · archived 1 Dec')
+    expect(archiveOrigin(node({ ARCHIVE_TIME: '2025-03-09 Sun 09:00' }), 2026)).toBe('Archived 9 Mar 2025')
+    expect(archiveOrigin(node({ ARCHIVE_TIME: '2026-12-01 Tue 14:03', ARCHIVE_FILE: '/x/work.org', ARCHIVE_OLPATH: 'A' }), 2026)).toBe('From work.org › A · archived 1 Dec')
+    expect(archiveOrigin(node({ ARCHIVE_TIME: 'junk' }), 2026)).toBe('Archived')
+  })
+
+  it('names where a restore lands', () => {
+    const t = sample()
+    run(t, { type: 'archiveSubtree', id: 't' })
+    expect(restoreLabel(t, t.nodes.get('t')!)).toBe('Restore to Work › Project')
+    run(t, { type: 'archiveSubtree', id: 'h' })
+    expect(restoreLabel(t, t.nodes.get('h')!)).toBe('Restore to the top level')
   })
 })
 

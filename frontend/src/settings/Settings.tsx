@@ -2,12 +2,14 @@ import { useEffect } from 'react'
 import { keyLabel } from '@/keyLabels'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useDensity } from '@/density'
+import { useLook } from '@/look'
 import { THEMES, useTheme, type Theme } from '@/theme'
 import { FAMILIES, ROLES, SIZES, isDefault, useTypography, type Family } from '@/typography'
 import { OrgData } from '@/help/OrgData'
 import { Storage } from './Storage'
 import { leaderNotation, setKeyBindings, setWhichKey, useKeyBindings, useLeader, useWhichKeySetting, type KeyBindings } from '@/editor/emacsMode'
 import { ArchiveSetting } from './ArchiveSetting'
+import { ExperimentsSetting } from './ExperimentsSetting'
 import { LeaderField } from './LeaderField'
 import { StatesSettings } from './StatesSettings'
 import { LINE_SPACINGS, WIDTHS, useWritingLayout, type WritingWidth } from '@/writing/layout'
@@ -44,6 +46,7 @@ export function SettingsPage() {
 export function Settings({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   const { density, toggle } = useDensity()
+  const { look, set: setLook } = useLook()
   const { theme, setTheme } = useTheme()
   const { typography, setRole, reset } = useTypography()
   const { layout, setLayout } = useWritingLayout()
@@ -85,6 +88,22 @@ export function Settings({ onClose }: { onClose: () => void }) {
             ? 'Rows show their state; priority, tags and dates appear on hover or on the row you are editing. Notes fold to a line.'
             : 'Rows show everything, always.'}{' '}
           <kbd>{keyLabel('Opt+M')}</kbd> flips it.
+        </p>
+      </section>
+      <section className="help-setting">
+        <h2>Look</h2>
+        <p>
+          <span className="segmented" role="radiogroup" aria-label="Look">
+            {(['clean', 'org'] as const).map((l) => (
+              <button key={l} type="button" role="radio" aria-checked={look === l} onClick={() => setLook(l)}>
+                {l === 'clean' ? 'Clean' : 'Org'}
+              </button>
+            ))}
+          </span>{' '}
+          {look === 'clean'
+            ? 'Bullets, state chips and plain words.'
+            : 'The outline as org writes it: stars, bare keywords, [#A], [2/3], :tags: and planning lines. Writing mode stays clean.'}{' '}
+          <kbd>{keyLabel('Opt+Shift+M')}</kbd> flips it.
         </p>
       </section>
       <StatesSettings />
@@ -209,6 +228,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
           Zoom into a heading and press <kbd>{keyLabel('Opt+W')}</kbd> to write in it.
         </p>
       </section>
+      <ExperimentsSetting />
       <section className="help-setting">
         <h2>Storage</h2>
         <Storage />

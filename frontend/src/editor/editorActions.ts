@@ -2,7 +2,7 @@ import type { NavigateFunction } from 'react-router-dom'
 import { openFoldable, type Focus } from '@/model/commands'
 import { isNoteFocus, type EditorFocus, type PickerKind, type Store } from '@/store/store'
 import { liveLog } from '@/model/log'
-import { wasArchived } from '@/model/archive'
+import { archiveTarget, wasArchived } from '@/model/archive'
 import { flashEcho, undoKeyLabel } from './emacsMode'
 import { readPlainText, toDomText } from './bodyText'
 import { getCaretOffset, setCaretOffset } from './caret'
@@ -273,7 +273,10 @@ export function archive({ store, focus }: Pick<ActionContext, 'store' | 'focus'>
   if (moved) {
     const node = store.tree.nodes.get(focus.id)
     const parent = parentAfter === null ? null : store.tree.nodes.get(parentAfter)
-    const where = node && wasArchived(node) ? `Archived under ${parent?.title || 'Archive'}` : parent ? `Back under ${parent.title || 'an untitled heading'}` : 'Back at the top level'
+    const target = archiveTarget(store.tree)
+    const where = node && wasArchived(node)
+      ? `Archived under ${target?.title || 'Archive'}`
+      : parent ? `Restored to ${parent.title || 'an untitled heading'}` : 'Restored to the top level'
     flashEcho(`${where} · ${undoKeyLabel()} to undo`)
   }
   return true

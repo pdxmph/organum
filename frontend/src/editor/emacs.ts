@@ -180,6 +180,7 @@ export const EMACS_BINDINGS: Binding[] = [
     b([Cc, Cx, C('z')], chord('KeyJ', { alt: true, ctrl: true }), "The row's notes in a panel"),
     b([Cc, Cx, K('w')], opt('KeyW'), 'Writing mode'),
     b([Cc, Cx, K('m')], opt('KeyM'), 'Calm / Full'),
+    b([Cc, Cx, K('M', true)], opt('KeyM', true), 'Look: Clean / Org'),
     b([Cc, Cx, K('t')], opt('KeyH', true), 'Next theme'),
   ]),
 
@@ -278,6 +279,7 @@ const LEADER_KEYS: LeaderKey[] = [
 
   L([K('t'), K('w')], opt('KeyW'), 'Writing mode', 'Views'),
   L([K('t'), K('m')], opt('KeyM'), 'Calm / Full', 'Views'),
+  L([K('t'), K('o')], opt('KeyM', true), 'Look: Clean / Org', 'Views'),
   L([K('t'), K('t')], opt('KeyH', true), 'Next theme', 'Views'),
   L([K('t'), K('n')], opt('KeyJ', true), "The row's notes", 'Views'),
 
@@ -363,6 +365,7 @@ export type Field = 'title' | 'body' | 'page' | 'view'
 const SHELL_CHORDS = new Set([
   'KeyH',
   'KeyM',
+  'Shift+KeyM',
   'Shift+KeyH',
   'Shift+Slash',
   'Shift+KeyP',

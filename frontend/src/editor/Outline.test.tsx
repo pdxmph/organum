@@ -108,6 +108,18 @@ function nextFrame() {
 }
 
 describe('Outline', () => {
+  it('an archived row says where it came from (issue #84)', async () => {
+    const { store, ids } = await seeded()
+    store.dispatch({ type: 'archiveSubtree', id: ids.A1a })
+    // Open the archive and its mirror headings so the row is on screen.
+    for (const n of store.tree.nodes.values()) if (n.collapsed) store.dispatch({ type: 'setCollapsed', id: n.id, collapsed: false })
+    const { container } = renderApp(store)
+    const row = await vi.waitFor(() => container.querySelector<HTMLElement>(`[data-node-id="${ids.A1a}"]`)!)
+    expect(row.querySelector('.row-origin')!.textContent).toMatch(/^From A › A1 · archived \d+ \w{3}$/)
+    expect(container.querySelector(`[data-node-id="${ids.B}"] .row-origin`)).toBeNull()
+  })
+
+
   it('renders rows in depth order, indented by depth', async () => {
     const { store } = await seeded()
     const { container } = renderApp(store)

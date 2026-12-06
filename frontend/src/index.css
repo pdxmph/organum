@@ -614,6 +614,15 @@ body {
   color: var(--color-muted);
 }
 
+/* Issue #84: where an archived row came from. Quieter than the metadata, never hidden. */
+.row-origin {
+  margin: 0 0 0.3rem 1.5rem;
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
 /* Tags are plain text, no "#": a touch darker than the rest of the line. */
 .meta-tag {
   color: var(--color-tag);
@@ -1258,6 +1267,14 @@ button.md-heading-link {
   font-size: 0.85em;
 }
 
+/* A phone (an iPhone 15 is 393px): a tighter gap keeps the views and the icons on one line, never past the
+   right edge (organon-apple#112). */
+@media (max-width: 639px) {
+  .views {
+    gap: 0.7rem;
+  }
+}
+
 .views a {
   color: var(--color-muted);
   text-decoration: none;
@@ -1886,7 +1903,8 @@ button.md-heading-link {
 /* A phone has no room beside the title: the stamps take a line of their own under it. */
 @media (max-width: 40rem) {
   .task-meta--inline {
-    flex: 1 0 100%;
+    /* The full line less its indent, so it never runs past the right edge. */
+    flex: 1 0 calc(100% - 1.5rem);
     margin-left: 1.5rem;
   }
 }

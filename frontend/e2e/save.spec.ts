@@ -24,8 +24,7 @@ async function stubPicker(page: Page, names: string[]) {
   }, names)
 }
 
-async function start(page: Page, backend: 'local' | 'server') {
-  if (backend === 'local') await page.addInitScript(() => localStorage.setItem('organon:backend', 'local'))
+async function start(page: Page) {
   await page.goto('/outline')
   await expect(page.locator('[data-field="title"]')).toBeFocused()
   await page.keyboard.type('Groceries')
@@ -35,7 +34,7 @@ const saved = (page: Page) => page.evaluate(() => (window as unknown as { __save
 const picks = (page: Page) => page.evaluate(() => (window as unknown as { __picks: number }).__picks)
 
 test('local, no picker (Safari): Cmd+S downloads the outline as a dated .org', async ({ page }) => {
-  await start(page, 'local')
+  await start(page)
   const download = page.waitForEvent('download')
   await page.keyboard.press('Meta+s')
   const d = await download
@@ -48,7 +47,7 @@ test('local, no picker (Safari): Cmd+S downloads the outline as a dated .org', a
 
 test('local, with a picker: the first Save asks, later saves write the same file, Save As asks again', async ({ page }) => {
   await stubPicker(page, ['mine.org', 'other.org'])
-  await start(page, 'local')
+  await start(page)
   await page.keyboard.press('Meta+s')
   await expect(page.locator('.echo-line')).toHaveText('Saved to mine.org')
   expect((await saved(page))['mine.org']).toContain('* Groceries')
@@ -71,32 +70,10 @@ test('local, with a picker: the first Save asks, later saves write the same file
   await expect(page.getByText('The first save asks where')).toBeVisible()
 })
 
-test('server: the first save says it is a snapshot; Don\'t show this again stops it', async ({ page }) => {
-  await stubPicker(page, ['snap.org', 'snap.org'])
-  await start(page, 'server')
-  await page.keyboard.press('Meta+s')
-  const dialog = page.getByRole('dialog', { name: 'Save a snapshot' })
-  await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText("The server copy is the live one: the file won't change unless you save again.")
-  await page.keyboard.press('Escape')
-  await expect(dialog).toBeHidden()
-  expect(await picks(page)).toBe(0)
-
-  await page.keyboard.press('Meta+s')
-  await page.getByLabel("Don't show this again").check()
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.locator('.echo-line')).toHaveText('Saved a snapshot to snap.org')
-
-  await page.locator('[data-field="title"]').focus()
-  await page.keyboard.press('Meta+s')
-  await expect(dialog).toBeHidden()
-  await expect.poll(() => picks(page)).toBe(1)
-})
-
 test('Emacs keys: C-x C-s saves and C-x C-w saves as', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('organon:keys', 'emacs'))
   await stubPicker(page, ['e.org', 'w.org'])
-  await start(page, 'local')
+  await start(page)
   await page.keyboard.press('Control+x')
   await page.keyboard.press('Control+s')
   await expect(page.locator('.echo-line')).toHaveText('Saved to e.org')

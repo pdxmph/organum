@@ -46,7 +46,7 @@ describe('archive (issue #45)', () => {
     archive(at(C))
     expect(store.tree.effectiveParent(C)).toBeNull()
     expect(store.focus).toMatchObject({ id: A })
-    expect(echoText()).toBe('Back at the top level · ⌘Z to undo')
+    expect(echoText()).toBe('Restored to the top level · ⌘Z to undo')
   })
 
   it('the in-place tag toggle keeps the caret on the row', async () => {

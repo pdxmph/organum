@@ -1,0 +1,155 @@
+/* Org look (issue #89): the outline drawn as org writes it, for people used to it. Drawing only; the look is
+   per device (look.ts), and Writing mode stays Clean (rows there never get .row--org). Loaded after
+   index.css (main.tsx), so these rules win over the Clean ones they share a specificity with. */
+
+/* The stars' column: one mono cell (0.6 of the size) per star and one for the space after, at the base size
+   (rem, the row's own), so the body, the planning line and the notes, in their own sizes, line up under the
+   title text. */
+.row--org {
+  --org-gutter: calc((var(--level, 1) + 1) * 0.6rem);
+}
+
+.bullet.bullet--stars {
+  width: var(--org-gutter);
+  height: 1.6em;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1.6;
+  text-align: left;
+  white-space: pre;
+  color: var(--color-heading);
+}
+
+.bullet.bullet--stars::after {
+  content: none;
+}
+
+/* org-hide-leading-stars, softened: the leading stars recede, the last one carries the heading colour. */
+.stars-lead {
+  color: var(--color-muted);
+  opacity: 0.5;
+}
+
+.bullet--stars:hover .stars-last,
+.bullet--stars:focus-visible .stars-last {
+  color: var(--color-foreground);
+}
+
+.row--org > .row-body,
+.row--org > .log-drawer,
+.row--org > .task-meta,
+.row--org > .row-origin {
+  margin-left: var(--org-gutter);
+}
+
+@media (max-width: 40rem) {
+  .row--org .task-meta--inline {
+    flex-basis: calc(100% - var(--org-gutter));
+    margin-left: var(--org-gutter);
+  }
+}
+
+/* Org's emphasis markers (* / = ~) stay on show, faint, around the emphasis they make. */
+.row--org .md-mark {
+  display: inline;
+  font-weight: 400;
+  font-style: normal;
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+
+/* The keyword bare: bold in its state's colour, no pill and no strike (org writes DONE as a word). */
+.chip.chip--org {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0;
+  font-style: normal;
+  text-decoration: none;
+}
+
+.row--org .meta-priority,
+.outline-heading-line .chip--org ~ .meta-priority {
+  margin: 0 0.5em 0 0;
+  font-family: var(--font-mono);
+  font-size: 1em;
+  line-height: 1.6;
+}
+
+.row--org .meta-cookie {
+  margin: 0 0 0 0.5em;
+  font-family: var(--font-mono);
+  font-size: 1em;
+  line-height: 1.6;
+}
+
+/* The title keeps most of the line: long tags drop to the next line (still at the right end) rather than
+   squeeze the title into a column of one or two words. */
+.row--org > .row-line > .row-title {
+  min-width: 55%;
+}
+
+/* `:work:home:` at the right end, the colons muted. */
+.row-tags.row-tags--org {
+  margin-left: auto;
+  padding-left: 1em;
+  font-family: var(--font-mono);
+}
+
+.row-tags--org .org-colon {
+  color: var(--color-muted);
+}
+
+/* The planning line in the mono face, raw stamps; DEADLINE and SCHEDULED keep their accents. */
+.task-meta.task-meta--org {
+  gap: 0 1.2em;
+  font-family: var(--font-mono);
+}
+
+/* Raw stamps are long: the line wraps between them (never inside one), so a phone never scrolls sideways. */
+.task-meta--org.task-meta--inline {
+  flex-wrap: wrap;
+  white-space: normal;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.task-meta--org .meta-date {
+  white-space: nowrap;
+}
+
+/* A folded heading's ellipsis: org's `...`, a button that unfolds. */
+.org-ellipsis {
+  flex: none;
+  margin-left: 0.4em;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-family: var(--font-mono);
+  line-height: 1.6;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.org-ellipsis:hover,
+.org-ellipsis:focus-visible {
+  color: var(--color-foreground);
+}
+
+/* The zoomed heading's own stars, in the header. */
+.outline-heading-line .org-stars {
+  font-family: var(--font-mono);
+  color: var(--color-heading);
+}
+
+.outline-heading-line .chip--org,
+.outline-heading-line .chip--org ~ .meta-priority {
+  margin: 0;
+  line-height: inherit;
+}

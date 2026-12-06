@@ -33,6 +33,7 @@ import { onEmacsKeyDown } from './emacsMode'
 import { useCoarsePointer } from './coarsePointer'
 import { toggleCheckbox } from './bodyText'
 import type { Node } from '@/model/types'
+import { orgStars, useLook } from '@/look'
 
 /** A first guess at a one-line row's height, before it is measured. */
 const ESTIMATED_ROW_PX = 28
@@ -67,6 +68,10 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
   const zoomed = zoomId === null ? null : tree.nodes.get(zoomId)
   const zoomMissing = zoomId !== null && (!zoomed || zoomed.deleted_at !== null)
   const writing = useWriting(tree, zoomId)
+  // Org look (issue #89), not in Writing mode. Stars show a heading's level in the file, so a zoom's rows
+  // count from the zoomed heading's own level.
+  const org = useLook().look === 'org' && !writing
+  const zoomLevel = zoomId === null ? 0 : tree.ancestors(zoomId).length + 1
   // A deep link to a node not here yet (a fresh device, or one behind) waits
   // for the first sync run to settle before giving up on it; a deleted one
   // goes home at once.
@@ -538,17 +543,24 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
           <Breadcrumbs zoomId={zoomId} />
           {/* The zoomed node is a row too: its chip cycles, right-click opens the picker, its metadata shows under. */}
           <div className="row-line outline-heading-line">
+            {org && (
+              <span className="org-stars" aria-hidden="true">
+                <span className="stars-lead">{orgStars(zoomLevel).lead}</span>
+                <span className="stars-last">{orgStars(zoomLevel).last}</span>
+              </span>
+            )}
             <StateChip
               todo={zoomed.todo}
+              org={org}
               onCycle={() => store.dispatch({ type: 'cycleTodo', id: zoomed.id })}
               onMenu={() => store.setPicker(zoomed.id)}
             />
-            <PriorityCookie node={zoomed} />
+            <PriorityCookie node={zoomed} org={org} />
             <h1 className="outline-heading">
               <ShownTitle title={zoomed.title} />
             </h1>
-            <CheckboxCookie tally={checkboxTally(zoomed.body)} />
-            <HeadlineTags node={zoomed} />
+            <CheckboxCookie tally={checkboxTally(zoomed.body)} org={org} />
+            <HeadlineTags node={zoomed} org={org} />
             <span className="outline-header-tools">
               <button
                 type="button"
@@ -570,7 +582,7 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
               </button>
             </span>
           </div>
-          <TaskMeta node={zoomed} />
+          <TaskMeta node={zoomed} org={org} />
         </header>
       )}
       {jump && (
@@ -605,6 +617,8 @@ export function Outline({ zoomId }: { zoomId: string | null }) {
                 <Row
                   node={node}
                   depth={depth}
+                  level={zoomLevel + depth + 1}
+                  writing={writing}
                   hasChildren={tree.children(node.id).length > 0}
                   focused={focus?.id === node.id ? (isNoteFocus(focus) ? 'note' : focus.field) : null}
                   focusedEntry={isNoteFocus(focus) && focus.id === node.id ? focus.entryId : null}

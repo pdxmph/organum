@@ -1,14 +1,14 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { ogTags, SHARES, withShareTags } from './og'
+import { ogTags, PAGES, pageOgTags, posters, SHARES, withShareTags } from './og'
 
 describe('ogTags', () => {
-  it('points the standalone build at organum and its own poster', () => {
+  it("points the workshop build at organum and its own poster", () => {
     const html = ogTags('organum')
     expect(html).toContain('<meta property="og:image" content="https://organum.puddingtime.net/og/organum.png" />')
     expect(html).toContain('<meta property="og:url" content="https://organum.puddingtime.net/" />')
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />')
-    expect(html).toContain('<meta property="og:title" content="Organum: An org-mode outliner that lives in your browser" />')
+    expect(html).toContain('<meta property="og:title" content="Organum: Organon’s workshop, where new features are tried first" />')
     expect(html).not.toContain('organon.puddingtime.net')
   })
 
@@ -53,5 +53,25 @@ describe('withShareTags', () => {
     expect(html).toContain('<title>Organon</title>')
     expect(html).not.toContain('Organum')
     expect(html).not.toContain('neatstats')
+  })
+})
+
+describe('page posters', () => {
+  it('gives /apps/ its own Paper poster and URL', () => {
+    const html = pageOgTags('apps')
+    expect(PAGES.apps.theme).toBe('paper')
+    expect(html).toContain('<meta property="og:url" content="https://organon.puddingtime.net/apps/" />')
+    expect(html).toContain('<meta property="og:image" content="https://organon.puddingtime.net/og/apps.png" />')
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />')
+    expect(html).not.toContain('name="description"')
+  })
+
+  it('keeps the static /apps/ page carrying exactly those tags', () => {
+    const page = readFileSync(resolve(__dirname, '../../public/apps/index.html'), 'utf8')
+    for (const line of pageOgTags('apps').split('\n')) expect(page).toContain(line.trim())
+  })
+
+  it('has a rendered poster for every page and variant', () => {
+    for (const p of posters()) expect(existsSync(resolve(__dirname, '../../public' + p.file))).toBe(true)
   })
 })

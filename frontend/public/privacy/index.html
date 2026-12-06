@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Organon privacy policy</title>
+    <meta name="description" content="Organon collects nothing about you. Your outline stays on your devices and in your own iCloud." />
+    <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <style>
+      /* Paper, the house palette (src/themes.css), light and dark with the system; as /apps/. */
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f2e8;
+        --ink: #24201b;
+        --muted: #6b6358;
+        --rule: #e4dccd;
+        --accent: #8a4b2f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1d1915;
+          --ink: #ece3d3;
+          --muted: #a69a87;
+          --rule: #352e27;
+          --accent: #d9a27e;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--bg); }
+      body {
+        margin: 0 auto;
+        max-width: 38rem;
+        padding: 4rem 1rem 5rem;
+        background: var(--bg);
+        color: var(--ink);
+        font: 18px/1.6 "iA Writer Quattro S", "iA Writer Quattro", "Iowan Old Style", Georgia, serif;
+      }
+      h1, h2 {
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+        font-weight: 600;
+        color: var(--accent);
+        line-height: 1.25;
+      }
+      h1 { font-size: 1.9rem; margin: 0 0 0.4rem; }
+      h2 { font-size: 1.1rem; margin: 2.6rem 0 0.4rem; }
+      .lede { color: var(--muted); margin: 0 0 2rem; }
+      p { margin: 0 0 1rem; }
+      ul { padding-left: 1.2rem; margin: 0 0 1rem; }
+      li { margin: 0.25rem 0; }
+      a { color: var(--accent); text-underline-offset: 0.15em; }
+      a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.85rem; }
+      @media (prefers-reduced-motion: no-preference) { a { transition: color 0.15s; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy</h1>
+      <p class="lede">Organon collects nothing about you. This covers Organon for iPhone and iPad, Organon for Mac, and Organon in the browser.</p>
+
+      <h2>Your outline</h2>
+      <p>Your outline is yours, and there is no server of ours that holds it. It lives in one of these places, and you choose which:</p>
+      <ul>
+        <li><strong>Your iCloud.</strong> The apps keep the outline in your private iCloud database. Apple stores it under your Apple ID; we can't read it. Apple's privacy policy covers it.</li>
+        <li><strong>Your device.</strong> The apps keep a copy on each device, in storage the app and its widgets and share extension share. In the browser, without iCloud, the outline stays in that browser's storage only.</li>
+        <li><strong>Your files.</strong> On the Mac you can keep the outline in .org files you choose. The app reads and writes only those files.</li>
+      </ul>
+
+      <h2>What leaves your device</h2>
+      <ul>
+        <li>Changes to your outline go to your iCloud, so your other devices get them. iCloud wakes the apps with a silent notification when something changes; that notification carries no content.</li>
+        <li>Organon in the browser is served by Cloudflare, which keeps the usual short-lived request logs for any website. With iCloud chosen, the browser also loads Apple's CloudKit library from Apple.</li>
+        <li>Builds installed from dist.puddingtime.net check that site for a newer build when they open. TestFlight and App Store builds don't.</li>
+        <li>If you connect Claude to Organon for Mac, Claude reads and changes your outline through the app's MCP server, on your Mac or through a tunnel you set up yourself. What Claude does with it is covered by Anthropic's terms, not ours.</li>
+      </ul>
+
+      <h2>What it doesn't do</h2>
+      <p>No account with us, no analytics, no advertising, no tracking and no crash-reporting service. Organon doesn't read your contacts, location, photos or anything outside your outline.</p>
+
+      <h2>TestFlight</h2>
+      <p>If you test Organon through TestFlight, Apple shares with us the crash reports and the feedback you choose to send, along with the email address you joined with. We use them only to fix Organon. Apple's TestFlight terms cover what Apple itself collects.</p>
+
+      <h2>Questions</h2>
+      <p>Open an issue at <a href="https://github.com/pdxmph/organum/issues">github.com/pdxmph/organum/issues</a>, or use Send Beta Feedback in TestFlight.</p>
+
+      <footer>Organon. Last updated 3 December 2026. <a href="/apps/">About the apps</a></footer>
+    </main>
+  </body>
+</html>

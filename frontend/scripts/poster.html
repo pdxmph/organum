@@ -11,6 +11,12 @@
       /* Catppuccin Mocha, as the app's catppuccin-mocha theme (src/index.css). */
       :root { --bg: #1e1e2e; --ink: #cdd6f4; --muted: #9399b2; --rule: #313244; --card: #181825; --bullet: #585b70; --heading: #cba6f7;
         --todo: #fab387; --next: #89b4fa; --waiting: #f9e2af; --done: #a6e3a1; --tag: #b4befe; --scheduled: #94e2d5; --deadline: #f38ba8; --cookie: #f9e2af; --prio-a: #f38ba8; }
+      /* Paper, light (src/themes.css, from design/themes/paper.json): cream, ink, the sepia heading; chips filled, no border. */
+      body.paper { --bg: #f7f2e8; --ink: #24201b; --muted: #6b6358; --rule: #e4dccd; --card: #fbf8f1; --bullet: #c2b8a6; --heading: #8a4b2f;
+        --todo: #9a4a26; --next: #24201b; --waiting: #7a5a14; --done: #55632d; --tag: #6b6358; --scheduled: #5d6b78; --deadline: #b13a22; --cookie: #6b6358; --prio-a: #b13a22; }
+      body.paper .card { box-shadow: 0 18px 44px -28px rgba(60, 40, 20, 0.35); }
+      body.paper .st { border-color: transparent; background: #ede4d3; }
+      body.paper .note { color: #6b6358; }
       * { box-sizing: border-box; margin: 0; }
       html, body { width: 1200px; height: 630px; overflow: hidden; }
       body { background: var(--bg); color: var(--ink); font-family: Quattro, ui-sans-serif, sans-serif; display: grid; grid-template-columns: 500px 1fr; gap: 48px; padding: 64px 56px 56px 72px; }
@@ -40,7 +46,7 @@
   </head>
   <body>
     <div class="left">
-      <div class="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#cba6f7"><circle cx="12.8" cy="19.2" r="4"/><rect x="21" y="16.5" width="30.2" height="5.4" rx="2.7"/><circle cx="21.8" cy="32" r="4"/><rect x="30.1" y="29.3" width="21.1" height="5.4" rx="2.7"/><circle cx="21.8" cy="44.8" r="4"/><rect x="30.1" y="42.1" width="21.1" height="5.4" rx="2.7"/></g></svg><h1 id="name"></h1></div>
+      <div class="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><g style="fill: var(--heading)"><circle cx="12.8" cy="19.2" r="4"/><rect x="21" y="16.5" width="30.2" height="5.4" rx="2.7"/><circle cx="21.8" cy="32" r="4"/><rect x="30.1" y="29.3" width="21.1" height="5.4" rx="2.7"/><circle cx="21.8" cy="44.8" r="4"/><rect x="30.1" y="42.1" width="21.1" height="5.4" rx="2.7"/></g></svg><h1 id="name"></h1></div>
       <p class="tag" id="tagline"></p>
       <ul id="points"></ul>
       <p class="host" id="host"></p>

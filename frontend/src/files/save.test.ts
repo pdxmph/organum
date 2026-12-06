@@ -32,7 +32,7 @@ function fakeHandle(name: string, perm: PermissionState = 'granted', ask: Permis
 
 function memStore(initial?: FileHandle): HandleStore & { map: Map<Backend, FileHandle> } {
   const map = new Map<Backend, FileHandle>()
-  if (initial) map.set('server', initial)
+  if (initial) map.set('icloud', initial)
   return {
     map,
     get: async (b) => map.get(b),
@@ -43,7 +43,7 @@ function memStore(initial?: FileHandle): HandleStore & { map: Map<Backend, FileH
 
 function deps(over: Partial<SaveDeps> = {}): SaveDeps {
   return {
-    backend: 'server',
+    backend: 'icloud',
     handles: memStore(),
     picker: null,
     download: vi.fn(),
@@ -70,7 +70,7 @@ describe('save', () => {
     expect(await save('* A\n', false, d)).toEqual({ kind: 'saved', name: 'mine.org' })
     expect(picker).toHaveBeenCalledWith(expect.objectContaining({ suggestedName: suggestedName() }))
     expect(written).toEqual(['* A\n'])
-    expect(handles.map.get('server')).toBe(handle)
+    expect(handles.map.get('icloud')).toBe(handle)
     expect(d.onSaved).toHaveBeenCalledOnce()
   })
 
@@ -92,7 +92,7 @@ describe('save', () => {
     expect(picker).toHaveBeenCalledWith(expect.objectContaining({ suggestedName: 'mine.org' }))
     expect(old.written).toEqual([])
     expect(next.written).toEqual(['* C\n'])
-    expect(handles.map.get('server')).toBe(next.handle)
+    expect(handles.map.get('icloud')).toBe(next.handle)
   })
 
   it('asks the browser again for permission, and falls back to Save As when refused', async () => {
@@ -125,7 +125,7 @@ describe('save', () => {
     const handles = memStore(handle)
     const picker = vi.fn(async () => fakeHandle('local.org').handle)
     expect(await save('x', false, deps({ backend: 'local', handles, picker }))).toEqual({ kind: 'saved', name: 'local.org' })
-    expect(handles.map.get('server')).toBe(handle)
+    expect(handles.map.get('icloud')).toBe(handle)
   })
 })
 
@@ -135,7 +135,7 @@ describe('idbHandleStore', () => {
     const h = { name: 'a.org' } as unknown as FileHandle
     await s.put('local', h)
     expect((await s.get('local'))?.name).toBe('a.org')
-    expect(await s.get('server')).toBeUndefined()
+    expect(await s.get('icloud')).toBeUndefined()
     await s.delete('local')
     expect(await s.get('local')).toBeUndefined()
   })
@@ -145,14 +145,14 @@ describe('the snapshot notice and the echo line', () => {
   it('shows on the server backend until turned off, never on local', () => {
     localStorage.removeItem('organon:snapshotNoticeOff')
     expect(needsSnapshotNotice('local')).toBe(false)
-    expect(needsSnapshotNotice('server')).toBe(true)
+    expect(needsSnapshotNotice('icloud')).toBe(true)
     turnSnapshotNoticeOff()
-    expect(needsSnapshotNotice('server')).toBe(false)
+    expect(needsSnapshotNotice('icloud')).toBe(false)
     localStorage.removeItem('organon:snapshotNoticeOff')
   })
 
-  it('says snapshot on the server backend', () => {
-    expect(resultText({ kind: 'saved', name: 'a.org' }, 'server')).toBe('Saved a snapshot to a.org')
+  it('says snapshot on the iCloud backend', () => {
+    expect(resultText({ kind: 'saved', name: 'a.org' }, 'icloud')).toBe('Saved a snapshot to a.org')
     expect(resultText({ kind: 'saved', name: 'a.org' }, 'local')).toBe('Saved to a.org')
     expect(resultText({ kind: 'downloaded', name: 'b.org' }, 'local')).toBe('Downloaded b.org')
     expect(resultText({ kind: 'cancelled' }, 'local')).toBeNull()

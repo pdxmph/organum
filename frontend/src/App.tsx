@@ -9,6 +9,7 @@ import {
 import { Agenda } from "@/agenda/Agenda";
 import { LogPage } from "@/agenda/LogPage";
 import { DensityContext, useDensityState } from "@/density";
+import { LookContext, useLookState } from "@/look";
 import { Help, HelpPage } from "@/help/Help";
 import { ThemeContext, useThemeState } from "@/theme";
 import { TypographyContext, useTypographyState } from "@/typography";
@@ -21,7 +22,8 @@ import { SearchPalette } from "@/search/SearchPalette";
 import { closePanel, foldAllToggle, zoomOutToHeading } from "@/editor/editorActions";
 import { isPopNotes } from "@/editor/keymap";
 import { Outline } from "@/editor/Outline";
-import { SignedOutNotice } from "@/server";
+import { LeftoverNotice } from "@/store/LeftoverNotice";
+import { WorkshopNotice } from "@/share/WorkshopNotice";
 import { ICloudSignedOut } from "@/icloud";
 import { currentBackend } from "@/store/backend";
 import { SyncStatus } from "@/sync/SyncStatus";
@@ -89,6 +91,7 @@ export default function App() {
   const [searching, setSearching] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const densityState = useDensityState();
+  const lookState = useLookState();
   const themeState = useThemeState();
   const typographyState = useTypographyState();
   const writingLayoutState = useWritingLayoutState();
@@ -110,7 +113,7 @@ export default function App() {
   // Keys from anywhere, all Opt chords matched on e.code (Opt rewrites e.key: a is å). The apps bind
   // nothing on Cmd, so Ctrl and Cmd return at once. Opt+A agenda, Opt+P open tasks (Opt+O is taken system-wide on Mike's Mac), Opt+L the list
   // (outline), Opt+H the key panel (toggled; the /help page closes itself), Opt+Shift+H the next theme,
-  // Opt+M the metadata density, Opt+Shift+/ search, Opt+/ Jump on the outline, Opt+Shift+[ and ] the
+  // Opt+M the metadata density, Opt+Shift+M the look (Clean / Org), Opt+Shift+/ search, Opt+/ Jump on the outline, Opt+Shift+[ and ] the
   // previous and next view, Opt+Shift+. fold / unfold all on the outline with no row focused (a
   // focused row runs it itself), never over a palette or in a field. Each is prevented, so no symbol
   // is typed into a focused row. Dead keys (Opt+E, N, U, I, `) are never bound.
@@ -170,6 +173,10 @@ export default function App() {
         } else if (e.code === "KeyH") {
           e.preventDefault();
           themeState.cycle();
+        } else if (e.code === "KeyM") {
+          // The look (issue #89): Clean or Org.
+          e.preventDefault();
+          lookState.toggle();
         } else if (e.code === "KeyP") {
           // Preview as Document, from a zoomed heading; the preview page closes itself on it.
           e.preventDefault();
@@ -219,7 +226,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [store, navigate, pathname, searching, helpOpen, densityState.toggle, themeState.cycle]);
+  }, [store, navigate, pathname, searching, helpOpen, densityState.toggle, lookState.toggle, themeState.cycle]);
 
   // The other half of the shared dock: the panel opening (observed from the store) closes help.
   // A layout effect, so help and the panel never paint together for a frame.
@@ -250,13 +257,16 @@ export default function App() {
       <TypographyContext.Provider value={typographyState}>
       <WritingLayoutContext.Provider value={writingLayoutState}>
       <DensityContext.Provider value={densityState}>
+      <LookContext.Provider value={lookState}>
         <div className="app">
           {storageUnavailable && (
             <p role="status" className="notice">
               Storage unavailable; edits stay in memory for this session.
             </p>
           )}
-          {currentBackend() === "icloud" ? <ICloudSignedOut /> : <SignedOutNotice />}
+          {currentBackend() === "icloud" && <ICloudSignedOut />}
+          <LeftoverNotice />
+          <WorkshopNotice />
           {/* Before the routes on purpose: layout effects run in tree order, and the outline's caret placement
               must find the panel's note already holding its text (it is fixed-position, so DOM order is moot). */}
           {notesPanel && <NotesPanel id={notesPanel} />}
@@ -278,6 +288,7 @@ export default function App() {
           <EchoLine />
           <SyncStatus />
         </div>
+      </LookContext.Provider>
       </DensityContext.Provider>
       </WritingLayoutContext.Provider>
       </TypographyContext.Provider>

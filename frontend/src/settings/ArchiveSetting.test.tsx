@@ -21,4 +21,18 @@ describe('Settings > Archive', () => {
     expect(archiveTarget(store.tree)!.title).toBe('Old stuff')
     expect(screen.getByTestId('archive-target')).toHaveTextContent('Work / Old stuff')
   })
+
+  it('Keep outline structure is on by default; turning it off is stored on the archive heading', async () => {
+    const store = await Store.boot(null)
+    render(
+      <StoreContext.Provider value={store}>
+        <ArchiveSetting />
+      </StoreContext.Provider>,
+    )
+    const box = screen.getByRole('checkbox', { name: /Keep outline structure/ })
+    expect(box).toBeChecked()
+    fireEvent.click(box)
+    expect(archiveTarget(store.tree)!.properties.ORGANON_ARCHIVE_STRUCTURE).toBe('flat')
+    expect(screen.getByRole('checkbox', { name: /Keep outline structure/ })).not.toBeChecked()
+  })
 })

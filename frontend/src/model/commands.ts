@@ -1,4 +1,7 @@
-import { ARCHIVE_TAG, archiveProps, archiveTarget, isArchived, isTarget, restoreParent, TARGET_PROP, TARGET_VALUE, wasArchived, withoutArchiveProps } from './archive'
+import {
+  ARCHIVE_TAG, archiveProps, archiveTarget, findMirror, isArchived, isMirror, isTarget, keepsStructure, MIRROR_PROP, mirroredAncestors,
+  restoreParent, STRUCTURE_FLAT, STRUCTURE_PROP, TARGET_PROP, TARGET_VALUE, wasArchived, withoutArchiveProps,
+} from './archive'
 import { liveLog, type LogEntry } from './log'
 import { logStamp } from './orgDate'
 import { importOrg } from './orgImport'
@@ -39,6 +42,8 @@ export type Command =
   | { type: 'toggleArchiveTag'; id: string }
   /** Makes the node the archive target (tagging it ARCHIVE), taking the property off any other. */
   | { type: 'setArchiveTarget'; id: string }
+  /** Issue #84: whether archiving keeps the outline's structure inside the target (made if missing). */
+  | { type: 'setArchiveStructure'; keep: boolean }
   /** Reads an org file into the tree (orgImport.ts): one batch of ordinary ops, one undo step. */
   | { type: 'importOrg'; text: string }
   | {
@@ -163,6 +168,30 @@ function rankAfter(b: Builder, siblings: Node[], i: number): string {
 function rankAtStart(tree: Tree, parentId: string | null): string {
   const kids = tree.children(parentId)
   return kids.length ? between(null, kids[0].rank) : first()
+}
+
+/** Makes the top-level Archive heading, tagged and folded, as the archive target; returns its id. */
+function createTarget(b: Builder, tree: Tree, extra: Record<string, string> = {}): string {
+  return b.create({
+    parent_id: null, rank: rankAtEnd(tree, null), title: 'Archive', tags: [ARCHIVE_TAG],
+    properties: { [TARGET_PROP]: TARGET_VALUE, ...extra }, collapsed: true,
+  })
+}
+
+/**
+ * After a restore (issue #84): removes the mirror headings that archiving made and the restore
+ * left empty, from the row's old parent upward, stopping at the first that still holds anything.
+ */
+function pruneMirrors(b: Builder, tree: Tree, parentId: string | null, leaving: string) {
+  let gone = leaving
+  for (let id = parentId; id !== null; ) {
+    const n = tree.nodes.get(id)
+    if (!n || !isMirror(n) || n.body.trim() !== '') return
+    if (tree.children(id).some((c) => c.id !== gone)) return
+    b.remove(id)
+    gone = id
+    id = tree.effectiveParent(id)
+  }
 }
 
 function rankAtEnd(tree: Tree, parentId: string | null): string {
@@ -381,22 +410,28 @@ export function runCommand(tree: Tree, cmd: Command, ctx: CommandContext): Resul
     case 'archiveSubtree': {
       const node = live(cmd.id)
       if (!node || isTarget(node)) return null
-      let target = archiveTarget(tree)
+      const target = archiveTarget(tree)
       if (target && tree.subtreeIds(node.id).includes(target.id)) return null
       if (wasArchived(node) && target && isArchived(tree, node.id)) return null
+      // Already inside the target (a mirror heading, or a row under an archived one): nothing to file.
+      if (target && tree.ancestors(node.id).some((a) => a.id === target.id)) return null
       const props = { ...node.properties, ...archiveProps(tree, node, logStamp(ctx.now(), ctx.timeZone).slice(1, -1)) }
-      let targetId: string
-      if (target) {
-        targetId = target.id
-        b.move(node.id, targetId, rankAtEnd(tree, targetId))
-      } else {
-        targetId = b.create({
-          parent_id: null, rank: rankAtEnd(tree, null), title: 'Archive', tags: [ARCHIVE_TAG],
-          properties: { [TARGET_PROP]: TARGET_VALUE }, collapsed: true,
-        })
-        b.set(node.id, 'parent_id', targetId)
-        b.set(node.id, 'rank', first())
+      const targetId = target?.id ?? createTarget(b, tree)
+      // Issue #84: under copies of the old ancestors, reused where archiving made them before.
+      let at = targetId
+      let made = !target
+      if (keepsStructure(target)) {
+        for (const a of mirroredAncestors(tree, node, target?.id ?? null)) {
+          const found = made ? undefined : findMirror(tree, at, a)
+          if (found) {
+            at = found.id
+            continue
+          }
+          at = b.create({ parent_id: at, rank: made ? first() : rankAtEnd(tree, at), title: a.title, properties: { [MIRROR_PROP]: a.id } })
+          made = true
+        }
       }
+      b.move(node.id, at, made ? first() : rankAtEnd(tree, at))
       b.set(node.id, 'properties', props)
       if (!node.collapsed && tree.children(node.id).length) b.set(node.id, 'collapsed', true)
       return b.result()
@@ -411,11 +446,13 @@ export function runCommand(tree: Tree, cmd: Command, ctx: CommandContext): Resul
         return b.result()
       }
       const parentId = restoreParent(tree, node)
+      const oldParent = tree.effectiveParent(node.id)
       b.move(node.id, parentId, rankAtEnd(tree, parentId))
       b.set(node.id, 'properties', withoutArchiveProps(node.properties))
       if (node.tags.includes(ARCHIVE_TAG)) b.set(node.id, 'tags', node.tags.filter((t) => t !== ARCHIVE_TAG))
       const parent = parentId === null ? null : tree.nodes.get(parentId)!
       if (parent?.collapsed) b.set(parent.id, 'collapsed', false)
+      pruneMirrors(b, tree, oldParent, node.id)
       return b.result()
     }
 
@@ -440,8 +477,24 @@ export function runCommand(tree: Tree, cmd: Command, ctx: CommandContext): Resul
           b.set(n.id, 'properties', rest)
         }
       }
-      b.set(node.id, 'properties', { ...node.properties, [TARGET_PROP]: TARGET_VALUE })
+      // The structure choice belongs to the archive, so it moves with the target.
+      const flat = archiveTarget(tree)?.properties[STRUCTURE_PROP] === STRUCTURE_FLAT
+      const { [STRUCTURE_PROP]: _was, ...own } = node.properties
+      b.set(node.id, 'properties', { ...own, [TARGET_PROP]: TARGET_VALUE, ...(flat ? { [STRUCTURE_PROP]: STRUCTURE_FLAT } : {}) })
       if (!node.tags.includes(ARCHIVE_TAG)) b.set(node.id, 'tags', [...node.tags, ARCHIVE_TAG])
+      return b.result()
+    }
+
+    case 'setArchiveStructure': {
+      const target = archiveTarget(tree)
+      if (keepsStructure(target) === cmd.keep && target) return null
+      if (!target) {
+        if (cmd.keep) return null
+        createTarget(b, tree, { [STRUCTURE_PROP]: STRUCTURE_FLAT })
+        return b.result()
+      }
+      const { [STRUCTURE_PROP]: _was, ...rest } = target.properties
+      b.set(target.id, 'properties', cmd.keep ? rest : { ...rest, [STRUCTURE_PROP]: STRUCTURE_FLAT })
       return b.result()
     }
 

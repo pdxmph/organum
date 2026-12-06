@@ -8,10 +8,10 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    // The link-preview tags (issue #17): organum's for the standalone build, organon's otherwise.
+    // The link-preview tags (issue #17): organum's for the organum build (VITE_SITE=organum), organon's otherwise.
     {
       name: 'organon-og-tags',
-      transformIndexHtml: (html) => withShareTags(html, process.env.VITE_STANDALONE === '1' ? 'organum' : 'organon'),
+      transformIndexHtml: (html) => withShareTags(html, process.env.VITE_SITE === 'organum' ? 'organum' : 'organon'),
     },
   ],
   resolve: {
@@ -21,11 +21,5 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8787',
-        changeOrigin: true,
-      },
-    },
   },
 })

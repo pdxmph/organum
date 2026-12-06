@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
-// The output folder: dist, or the one given (dist-standalone for the standalone build).
+// The output folder: dist, or the one given (dist-organum for the organum build).
 const dist = resolve(import.meta.dirname, '..', process.argv[2] ?? 'dist')
 
 for (const required of ['sw.js', 'index.html']) {
@@ -27,8 +27,8 @@ const urls = [
   ...walk(dist)
     .map((f) => '/' + relative(dist, f).split('\\').join('/'))
     .filter((u) => !SKIP.has(u.slice(1)))
-    // The link-preview posters are for crawlers, not the app: don't precache them.
-    .filter((u) => !u.startsWith('/og/'))
+    // The link-preview posters (for crawlers) and the apps page aren't the app: don't precache them.
+    .filter((u) => !u.startsWith('/og/') && !u.startsWith('/apps/'))
     .sort(),
 ]
 writeFileSync(join(dist, 'sw-manifest.json'), JSON.stringify(urls, null, 2) + '\n')
